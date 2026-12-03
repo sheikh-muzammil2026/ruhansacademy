@@ -1,0 +1,51 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import siteConfig from "@/config/siteConfig";
+
+export default function BrandLogo({
+  href = "/#home",
+  variant = "dark",
+  showSubtitle = true,
+  onClick,
+}) {
+  const isDarkSurface = variant === "dark";
+
+  return (
+    <Link
+      href={href}
+      onClick={onClick}
+      className="group inline-flex items-center gap-3 focus:outline-none"
+    >
+      <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/15 bg-brand-navy shadow-sm">
+        <Image
+          src={siteConfig.logoPath}
+          alt={`${siteConfig.academyName} ${siteConfig.shortMark} logo`}
+          width={40}
+          height={40}
+          className="h-full w-full object-cover"
+          priority
+        />
+      </span>
+      <span className="flex flex-col leading-tight">
+        <span
+          className={`text-base font-bold tracking-tight sm:text-lg ${
+            isDarkSurface ? "text-white" : "text-brand-navy"
+          }`}
+        >
+          {siteConfig.academyName}
+        </span>
+        {showSubtitle && (
+          <span
+            className={`text-[11px] font-medium tracking-wide ${
+              isDarkSurface ? "text-white/70" : "text-text-muted"
+            }`}
+          >
+            IELTS &amp; Spoken English
+          </span>
+        )}
+      </span>
+    </Link>
+  );
+}

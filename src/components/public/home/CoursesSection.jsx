@@ -1,0 +1,210 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { BookOpen, ExternalLink, Video } from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa";
+import siteConfig from "@/config/siteConfig";
+import VideoEmbedCard from "@/components/common/VideoEmbedCard";
+
+export default function CoursesSection({ categories = [], videos = [] }) {
+  const [activeCategory, setActiveCategory] = useState("all");
+
+  const normalizedCategories = useMemo(() => {
+    return Array.isArray(categories) && categories.length > 0
+      ? categories
+      : siteConfig.defaults.categories;
+  }, [categories]);
+
+  const safeVideos = useMemo(() => {
+    return Array.isArray(videos) ? videos : [];
+  }, [videos]);
+
+  const filteredVideos = useMemo(() => {
+    if (activeCategory === "all") return safeVideos;
+    return safeVideos.filter((video) => {
+      const catSlug = video?.category?.slug;
+      const catId = String(video?.categoryId || video?.category?._id || "");
+      return catSlug === activeCategory || catId === activeCategory;
+    });
+  }, [safeVideos, activeCategory]);
+
+  const countBySlug = useMemo(() => {
+    const counts = { all: safeVideos.length };
+    for (const cat of normalizedCategories) {
+      counts[cat.slug] = safeVideos.filter(
+        (v) =>
+          v?.category?.slug === cat.slug ||
+          String(v?.categoryId || "") === String(cat._id || "")
+      ).length;
+    }
+    return counts;
+  }, [normalizedCategories, safeVideos]);
+
+  return (
+    <section
+      id="courses"
+      className={`bg-bg-light ${siteConfig.layout.sectionPadding}`}
+    >
+      <div className={siteConfig.layout.container}>
+        {/* Section Header */}
+        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-red">
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Category-Wise Video Classes</span>
+            </span>
+            <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-text-primary sm:text-3xl">
+              Learn IELTS &amp; Spoken English Module by Module
+            </h2>
+            <p className="mt-2.5 text-sm leading-relaxed text-text-muted sm:text-base">
+              Pick a topic below and watch full lessons directly from YouTube
+              and Facebook—taught step by step by {siteConfig.instructor.name}.
+            </p>
+          </div>
+
+          <a
+            href={siteConfig.contact.whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-lg border border-border-mist bg-bg-soft px-4 py-2.5 text-sm font-semibold text-brand-navy transition-colors hover:border-brand-navy hover:bg-brand-navy hover:text-white md:self-auto"
+          >
+            <FaWhatsapp className="h-4 w-4 text-brand-red" aria-hidden="true" />
+            <span>Ask About Live Batches</span>
+          </a>
+        </div>
+
+        {/* Category Filter Tabs */}
+        <div
+          role="tablist"
+          aria-label="Course Categories"
+          className="mt-8 flex flex-wrap items-center gap-2"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeCategory === "all"}
+            onClick={() => setActiveCategory("all")}
+            className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition-colors ${
+              activeCategory === "all"
+                ? "border-brand-navy bg-brand-navy text-white shadow-xs"
+                : "border-border-mist bg-bg-light text-text-primary hover:border-brand-navy hover:text-brand-navy"
+            }`}
+          >
+            <span>All Classes</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-xs ${
+                activeCategory === "all"
+                  ? "bg-white/15 text-white"
+                  : "bg-bg-soft text-text-muted"
+              }`}
+            >
+              {countBySlug.all}
+            </span>
+          </button>
+
+          {normalizedCategories.map((category) => {
+            const isActive = activeCategory === category.slug;
+            const count = countBySlug[category.slug] || 0;
+            return (
+              <button
+                key={category._id || category.slug}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveCategory(category.slug)}
+                className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition-colors ${
+                  isActive
+                    ? "border-brand-navy bg-brand-navy text-white shadow-xs"
+                    : "border-border-mist bg-bg-light text-text-primary hover:border-brand-navy hover:text-brand-navy"
+                }`}
+              >
+                <span>{category.name}</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs ${
+                    isActive
+                      ? "bg-white/15 text-white"
+                      : "bg-bg-soft text-text-muted"
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Course Video Cards Grid */}
+        {filteredVideos.length > 0 ? (
+          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {filteredVideos.map((video) => (
+              <article
+                key={video._id || video.sourceUrl}
+                className="flex h-full flex-col overflow-hidden rounded-xl border border-border-mist bg-bg-light shadow-xs transition-shadow hover:shadow-md"
+              >
+                <div className="p-2.5 pb-0">
+                  <VideoEmbedCard
+                    title={video.title}
+                    platform={video.platform}
+                    embedUrl={video.embedUrl}
+                    thumbnailUrl={video.thumbnailUrl}
+                    durationLabel={video.durationLabel}
+                    roundedClass="rounded-lg"
+                  />
+                </div>
+
+                <div className="flex flex-1 flex-col p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center rounded-md bg-bg-soft px-2.5 py-1 text-xs font-semibold text-brand-navy">
+                      {video.category?.name || "Course Lesson"}
+                    </span>
+                    <a
+                      href={video.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-text-muted transition-colors hover:text-brand-red"
+                    >
+                      <span>Open link</span>
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                  </div>
+
+                  <h3 className="mt-3 line-clamp-2 text-base font-bold leading-snug text-text-primary">
+                    {video.title}
+                  </h3>
+
+                  {video.description && (
+                    <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-text-muted">
+                      {video.description}
+                    </p>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-border-mist bg-bg-soft px-6 py-14 text-center">
+            <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-brand-navy/10 text-brand-navy">
+              <Video className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <h3 className="mt-4 text-base font-bold text-text-primary">
+              Classes in this category are being updated
+            </h3>
+            <p className="mt-1.5 max-w-md text-sm text-text-muted">
+              New YouTube and Facebook lessons are published regularly from the
+              academy portal. Reach out on WhatsApp for live batch schedules.
+            </p>
+            <a
+              href={siteConfig.contact.whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-brand-red px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-red-hover"
+            >
+              <FaWhatsapp className="h-4 w-4" aria-hidden="true" />
+              <span>WhatsApp {siteConfig.contact.whatsappDisplay}</span>
+            </a>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
