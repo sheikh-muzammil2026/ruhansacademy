@@ -4,6 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import siteConfig from "@/config/siteConfig";
 
+const BRAND_SUBTITLE = "IELTS & Spoken English";
+
 export default function BrandLogo({
   href = "/#home",
   variant = "dark",
@@ -42,7 +44,7 @@ export default function BrandLogo({
               isDarkSurface ? "text-white/70" : "text-text-muted"
             }`}
           >
-            IELTS &amp; Spoken English
+            {BRAND_SUBTITLE}
           </span>
         )}
       </span>

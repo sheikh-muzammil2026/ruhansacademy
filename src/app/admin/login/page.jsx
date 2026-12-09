@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import siteConfig from "@/config/siteConfig";
+import { AUTH_ROUTES } from "@/lib/authConstants";
 
 export default function LegacyAdminLoginRedirect() {
-  redirect(siteConfig.authRoutes.login);
+  redirect(AUTH_ROUTES.login);
 }

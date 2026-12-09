@@ -32,12 +32,27 @@ export default function GalleryManager({ initialGallery = [] }) {
   const fileInputRef = useRef(null);
 
   const [items, setItems] = useState(initialGallery);
+  const [mediaFilter, setMediaFilter] = useState("all"); // "all" | "image" | "video"
   const [sourceMode, setSourceMode] = useState("upload"); // "upload" | "external"
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [selectedFile, setSelectedFile] = useState(null);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState({ type: "", message: "" });
+
+  const filteredItems = useMemo(() => {
+    if (mediaFilter === "all") return items;
+    return items.filter((item) => item.mediaType === mediaFilter);
+  }, [items, mediaFilter]);
+
+  const imageCount = useMemo(
+    () => items.filter((item) => item.mediaType === "image").length,
+    [items]
+  );
+  const videoCount = useMemo(
+    () => items.filter((item) => item.mediaType === "video").length,
+    [items]
+  );
 
   const previewUrl = useMemo(() => {
     if (!selectedFile) return "";
@@ -394,13 +409,39 @@ export default function GalleryManager({ initialGallery = [] }) {
 
       {/* Existing Gallery Items Grid */}
       <div className="rounded-xl border border-border-mist bg-bg-light p-6 shadow-xs">
-        <h2 className="text-base font-bold text-text-primary">
-          Gallery Items ({items.length})
-        </h2>
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <h2 className="text-base font-bold text-text-primary">
+            Gallery Items ({filteredItems.length})
+          </h2>
 
-        {items.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { key: "all", label: `All (${items.length})` },
+              { key: "image", label: `Images (${imageCount})` },
+              { key: "video", label: `Videos (${videoCount})` },
+            ].map((tab) => {
+              const active = mediaFilter === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setMediaFilter(tab.key)}
+                  className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    active
+                      ? "border-brand-navy bg-brand-navy text-white"
+                      : "border-border-mist bg-bg-soft text-text-primary hover:border-brand-navy"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {filteredItems.length > 0 ? (
           <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((item) => {
+            {filteredItems.map((item) => {
               const isVideo = item.mediaType === "video";
               const thumb = item.thumbnailUrl || (!isVideo ? item.mediaUrl : "");
 

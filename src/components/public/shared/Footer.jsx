@@ -1,27 +1,46 @@
 "use client";
 
 import Link from "next/link";
-import { Phone, MapPin, Clock, ArrowUpRight, ShieldCheck } from "lucide-react";
+import { Phone, MapPin, Clock, ArrowUpRight } from "lucide-react";
 import { FaWhatsapp, FaFacebookF, FaYoutube } from "react-icons/fa";
 import siteConfig from "@/config/siteConfig";
 import BrandLogo from "@/components/common/BrandLogo";
+
+const FOOTER_LINKS = [
+  { label: "Home", href: "#home" },
+  { label: "Courses", href: "#courses" },
+  { label: "Reviews", href: "#reviews" },
+  { label: "Gallery", href: "#gallery" },
+];
+
+const FOOTER_COPY = {
+  description:
+    "Step-by-step IELTS and Spoken English coaching led by Mehedi Alam Ruhan, explained clearly in Bengali for students across Bangladesh.",
+  brandSubtitle: "IELTS & Spoken English",
+  leadInstructorName: "Mehedi Alam Ruhan",
+  leadInstructorLabel: "Lead Instructor",
+  quickLinksTitle: "Quick Links",
+  supportTitle: "Admission & Support",
+  whatsappCtaLabel: "Message on WhatsApp",
+  trainingByLabel: "Training by",
+};
 
 export default function Footer() {
   const currentYear = siteConfig.copyrightYear;
 
   return (
     <footer className="border-t border-white/10 bg-brand-navy text-white no-print">
-      <div className={`${siteConfig.layout.container} py-12 sm:py-14`}>
+      <div className="site-container py-12 sm:py-14">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           {/* Academy Overview */}
           <div className="md:col-span-5">
             <BrandLogo href="/#home" variant="dark" />
             <p className="mt-4 max-w-md text-sm leading-relaxed text-white/75">
-              {siteConfig.description}
+              {FOOTER_COPY.description}
             </p>
             <p className="mt-3 text-xs font-medium text-white/60">
-              Lead Instructor:{" "}
-              <span className="text-white">{siteConfig.instructor.name}</span>
+              {FOOTER_COPY.leadInstructorLabel}:{" "}
+              <span className="text-white">{FOOTER_COPY.leadInstructorName}</span>
             </p>
 
             <div className="mt-5 flex items-center gap-3">
@@ -29,7 +48,7 @@ export default function Footer() {
                 href={siteConfig.socials.facebook}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Ruhans Academy on Facebook"
+                aria-label={`${siteConfig.academyName} on Facebook`}
                 className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-brand-navy-hover/60 text-white transition-colors hover:border-brand-red hover:bg-brand-red"
               >
                 <FaFacebookF className="h-4 w-4" aria-hidden="true" />
@@ -38,7 +57,7 @@ export default function Footer() {
                 href={siteConfig.socials.youtube}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Ruhans Academy on YouTube"
+                aria-label={`${siteConfig.academyName} on YouTube`}
                 className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-brand-navy-hover/60 text-white transition-colors hover:border-brand-red hover:bg-brand-red"
               >
                 <FaYoutube className="h-4 w-4" aria-hidden="true" />
@@ -47,7 +66,7 @@ export default function Footer() {
                 href={siteConfig.contact.whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Message Ruhans Academy on WhatsApp"
+                aria-label={`Message ${siteConfig.academyName} on WhatsApp`}
                 className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-brand-navy-hover/60 text-white transition-colors hover:border-brand-red hover:bg-brand-red"
               >
                 <FaWhatsapp className="h-4 w-4" aria-hidden="true" />
@@ -58,10 +77,10 @@ export default function Footer() {
           {/* Quick Links */}
           <div className="md:col-span-3">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-white">
-              Quick Links
+              {FOOTER_COPY.quickLinksTitle}
             </h3>
             <ul className="mt-4 space-y-2.5">
-              {siteConfig.navigation.map((item) => (
+              {FOOTER_LINKS.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={`/${item.href}`}
@@ -71,22 +90,13 @@ export default function Footer() {
                   </Link>
                 </li>
               ))}
-              <li className="pt-1">
-                <Link
-                  href="/admin"
-                  className="inline-flex items-center gap-1.5 text-sm text-white/60 transition-colors hover:text-white"
-                >
-                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Instructor Portal</span>
-                </Link>
-              </li>
             </ul>
           </div>
 
           {/* Direct Contact & Enrollment */}
           <div className="md:col-span-4">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-white">
-              Admission &amp; Support
+              {FOOTER_COPY.supportTitle}
             </h3>
             <ul className="mt-4 space-y-3 text-sm text-white/80">
               <li className="flex items-start gap-2.5">
@@ -106,7 +116,7 @@ export default function Footer() {
                   className="mt-0.5 h-4 w-4 shrink-0 text-brand-red"
                   aria-hidden="true"
                 />
-                <span>{siteConfig.contact.location}</span>
+                <span>{siteConfig.address.display}</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Clock
@@ -124,7 +134,7 @@ export default function Footer() {
               className="mt-5 inline-flex items-center gap-2 rounded-lg bg-brand-red px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-red-hover"
             >
               <FaWhatsapp className="h-4 w-4" aria-hidden="true" />
-              <span>Message on WhatsApp</span>
+              <span>{FOOTER_COPY.whatsappCtaLabel}</span>
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </a>
           </div>
@@ -136,8 +146,8 @@ export default function Footer() {
             &copy; {currentYear} {siteConfig.academyName}. All rights reserved.
           </p>
           <p>
-            IELTS &amp; Spoken English Training by{" "}
-            <span className="text-white/85">{siteConfig.instructor.name}</span>
+            {FOOTER_COPY.brandSubtitle} {FOOTER_COPY.trainingByLabel}{" "}
+            <span className="text-white/85">{FOOTER_COPY.leadInstructorName}</span>
           </p>
         </div>
       </div>

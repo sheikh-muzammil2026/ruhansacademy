@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/authServer";
+import { getCurrentUser, getDashboardPathForRole } from "@/lib/authServer";
+import { AUTH_ROUTES } from "@/lib/authConstants";
 import siteConfig from "@/config/siteConfig";
 import Navbar from "@/components/public/shared/Navbar";
 import Footer from "@/components/public/shared/Footer";
@@ -14,14 +15,14 @@ export const metadata = {
 async function LoginGate({ searchParamsPromise }) {
   const user = await getCurrentUser();
   if (user) {
-    redirect(siteConfig.authRoutes.dashboard);
+    redirect(getDashboardPathForRole(user.role));
   }
 
   const params = (await searchParamsPromise) || {};
   const redirectTo =
     typeof params.from === "string" && params.from.startsWith("/")
       ? params.from
-      : siteConfig.authRoutes.dashboard;
+      : AUTH_ROUTES.dashboard;
 
   return <LoginForm redirectTo={redirectTo} />;
 }

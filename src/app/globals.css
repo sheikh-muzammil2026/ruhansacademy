@@ -40,6 +40,40 @@ body {
   overflow-x: hidden;
 }
 
+.site-container {
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+@media (min-width: 640px) {
+  .site-container {
+    padding-inline: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .site-container {
+    padding-inline: 2rem;
+  }
+}
+
+.site-section {
+  padding-block: 3.5rem;
+}
+
+@media (min-width: 640px) {
+  .site-section {
+    padding-block: 4rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .site-section {
+    padding-block: 5rem;
+  }
+}
+
 /* Smooth infinite Left -> Right horizontal marquee for student reviews */
 @keyframes ra-marquee-ltr {
   0% {

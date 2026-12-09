@@ -1,6 +1,5 @@
 import { serverApiFetch } from "@/lib/apiClient";
 import { getCurrentUser, getSessionCookieHeader } from "@/lib/authServer";
-import siteConfig from "@/config/siteConfig";
 
 async function fetchWithSessionCookie(path) {
   const cookieHeader = await getSessionCookieHeader();
@@ -25,16 +24,13 @@ export async function getAdminSiteSettings() {
     const res = await fetchWithSessionCookie("/site-settings");
     const data = res?.data || {};
     return {
-      hero: { ...siteConfig.defaults.hero, ...(data.hero || {}) },
-      stats:
-        Array.isArray(data.stats) && data.stats.length === 4
-          ? data.stats
-          : siteConfig.defaults.stats,
+      hero: data.hero || null,
+      stats: Array.isArray(data.stats) ? data.stats : [],
     };
   } catch {
     return {
-      hero: siteConfig.defaults.hero,
-      stats: siteConfig.defaults.stats,
+      hero: null,
+      stats: [],
     };
   }
 }

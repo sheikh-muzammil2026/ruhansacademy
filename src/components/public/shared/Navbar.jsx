@@ -14,8 +14,23 @@ import {
   Loader2,
 } from "lucide-react";
 import siteConfig from "@/config/siteConfig";
+import { AUTH_ROUTES } from "@/lib/authConstants";
 import BrandLogo from "@/components/common/BrandLogo";
 import { logoutAccount } from "@/lib/authApi";
+
+const NAV_LINKS = [
+  { label: "Home", href: "#home" },
+  { label: "Courses", href: "#courses" },
+  { label: "Reviews", href: "#reviews" },
+  { label: "Gallery", href: "#gallery" },
+];
+
+const AUTH_LABELS = {
+  login: "Login",
+  register: "Register",
+  dashboard: "Dashboard",
+  logout: "Logout",
+};
 
 export default function Navbar({ user = null }) {
   const router = useRouter();
@@ -23,6 +38,8 @@ export default function Navbar({ user = null }) {
   const [loggingOut, setLoggingOut] = useState(false);
 
   const isAuthenticated = Boolean(user);
+  const dashboardHref =
+    user?.role === "admin" ? AUTH_ROUTES.adminDashboard : AUTH_ROUTES.dashboard;
   const closeMenu = () => setMobileOpen(false);
 
   async function handleLogout() {
@@ -34,14 +51,14 @@ export default function Navbar({ user = null }) {
     } finally {
       setMobileOpen(false);
       setLoggingOut(false);
-      router.push(siteConfig.authRoutes.login);
+      router.push(AUTH_ROUTES.login);
       router.refresh();
     }
   }
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-white/10 bg-brand-navy/95 backdrop-blur-md no-print">
-      <div className={siteConfig.layout.container}>
+      <div className="site-container">
         <div className="flex h-16 items-center justify-between gap-4 sm:h-[72px]">
           <BrandLogo href="/#home" variant="dark" onClick={closeMenu} />
 
@@ -50,7 +67,7 @@ export default function Navbar({ user = null }) {
             aria-label="Primary Navigation"
             className="hidden items-center gap-1 lg:flex"
           >
-            {siteConfig.navigation.map((item) => (
+            {NAV_LINKS.map((item) => (
               <Link
                 key={item.href}
                 href={`/${item.href}`}
@@ -78,32 +95,32 @@ export default function Navbar({ user = null }) {
             {!isAuthenticated ? (
               <>
                 <Link
-                  href={siteConfig.authRoutes.login}
+                  href={AUTH_ROUTES.login}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-brand-navy-hover/60 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:border-white/45 hover:bg-brand-navy-hover"
                 >
                   <LogIn className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{siteConfig.authLabels.login}</span>
+                  <span>{AUTH_LABELS.login}</span>
                 </Link>
 
                 <Link
-                  href={siteConfig.authRoutes.register}
+                  href={AUTH_ROUTES.register}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-brand-red px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-red-hover"
                 >
                   <UserPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{siteConfig.authLabels.register}</span>
+                  <span>{AUTH_LABELS.register}</span>
                 </Link>
               </>
             ) : (
               <>
                 <Link
-                  href={siteConfig.authRoutes.dashboard}
+                  href={dashboardHref}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-brand-navy-hover/70 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:border-white/45 hover:bg-brand-navy-hover"
                 >
                   <LayoutDashboard
                     className="h-4 w-4 shrink-0"
                     aria-hidden="true"
                   />
-                  <span>{siteConfig.authLabels.dashboard}</span>
+                  <span>{AUTH_LABELS.dashboard}</span>
                 </Link>
 
                 <button
@@ -121,7 +138,7 @@ export default function Navbar({ user = null }) {
                     <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
                   )}
                   <span>
-                    {loggingOut ? "Signing out..." : siteConfig.authLabels.logout}
+                    {loggingOut ? "Signing out..." : AUTH_LABELS.logout}
                   </span>
                 </button>
               </>
@@ -132,21 +149,21 @@ export default function Navbar({ user = null }) {
           <div className="flex items-center gap-2 lg:hidden">
             {!isAuthenticated ? (
               <Link
-                href={siteConfig.authRoutes.register}
+                href={AUTH_ROUTES.register}
                 onClick={closeMenu}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-brand-red px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-red-hover"
               >
                 <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{siteConfig.authLabels.register}</span>
+                <span>{AUTH_LABELS.register}</span>
               </Link>
             ) : (
               <Link
-                href={siteConfig.authRoutes.dashboard}
+                href={dashboardHref}
                 onClick={closeMenu}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-brand-red px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-red-hover"
               >
                 <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{siteConfig.authLabels.dashboard}</span>
+                <span>{AUTH_LABELS.dashboard}</span>
               </Link>
             )}
 
@@ -170,9 +187,9 @@ export default function Navbar({ user = null }) {
       {/* Mobile & Tablet Navigation Drawer (< lg) */}
       {mobileOpen && (
         <div className="border-t border-white/10 bg-brand-navy lg:hidden">
-          <div className={`${siteConfig.layout.container} py-4`}>
+          <div className="site-container py-4">
             <nav aria-label="Mobile Navigation" className="flex flex-col gap-1">
-              {siteConfig.navigation.map((item) => (
+              {NAV_LINKS.map((item) => (
                 <Link
                   key={item.href}
                   href={`/${item.href}`}
@@ -189,32 +206,32 @@ export default function Navbar({ user = null }) {
               {!isAuthenticated ? (
                 <>
                   <Link
-                    href={siteConfig.authRoutes.login}
+                    href={AUTH_ROUTES.login}
                     onClick={closeMenu}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-white/25 bg-brand-navy-hover/60 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-navy-hover"
                   >
                     <LogIn className="h-4 w-4" aria-hidden="true" />
-                    <span>{siteConfig.authLabels.login}</span>
+                    <span>{AUTH_LABELS.login}</span>
                   </Link>
 
                   <Link
-                    href={siteConfig.authRoutes.register}
+                    href={AUTH_ROUTES.register}
                     onClick={closeMenu}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-brand-red px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-red-hover"
                   >
                     <UserPlus className="h-4 w-4" aria-hidden="true" />
-                    <span>{siteConfig.authLabels.register}</span>
+                    <span>{AUTH_LABELS.register}</span>
                   </Link>
                 </>
               ) : (
                 <>
                   <Link
-                    href={siteConfig.authRoutes.dashboard}
+                    href={dashboardHref}
                     onClick={closeMenu}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-white/25 bg-brand-navy-hover/70 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-navy-hover"
                   >
                     <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
-                    <span>{siteConfig.authLabels.dashboard}</span>
+                    <span>{AUTH_LABELS.dashboard}</span>
                   </Link>
 
                   <button
@@ -229,9 +246,7 @@ export default function Navbar({ user = null }) {
                       <LogOut className="h-4 w-4" aria-hidden="true" />
                     )}
                     <span>
-                      {loggingOut
-                        ? "Signing out..."
-                        : siteConfig.authLabels.logout}
+                      {loggingOut ? "Signing out..." : AUTH_LABELS.logout}
                     </span>
                   </button>
                 </>

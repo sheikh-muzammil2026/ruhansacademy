@@ -13,9 +13,12 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const SITE_DESCRIPTION =
+  "Step-by-step IELTS and Spoken English coaching explained clearly in Bengali for students across Bangladesh.";
+
 export const metadata = {
   title: `${siteConfig.academyName} | ${siteConfig.tagline}`,
-  description: siteConfig.description,
+  description: SITE_DESCRIPTION,
 };
 
 export default function RootLayout({ children }) {

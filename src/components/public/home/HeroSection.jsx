@@ -7,18 +7,52 @@ import { FaWhatsapp } from "react-icons/fa";
 import siteConfig from "@/config/siteConfig";
 import VideoEmbedCard from "@/components/common/VideoEmbedCard";
 
+const DEFAULT_HERO = {
+  badgeText: "IELTS & Spoken English · Taught in Clear Bengali",
+  heading:
+    "Structured IELTS Band 6.5+ & Spoken English With Mehedi Alam Ruhan",
+  subheading:
+    "Learn IELTS Writing, Speaking, Reading, Listening, and everyday Spoken English step by step in clear Bengali—built specifically for Bangladeshi students.",
+  instructorName: "Mehedi Alam Ruhan",
+  instructorRole: "Founder & Lead IELTS Instructor",
+  primaryCtaLabel: "Watch Free Classes",
+  primaryCtaHref: "#courses",
+  secondaryCtaLabel: "Enroll via WhatsApp",
+  secondaryCtaHref: siteConfig.contact.whatsappHref,
+  trustHighlights: [
+    "Clear Bengali-to-English explanations for every rule",
+    "Practical IELTS Writing Task 1 & 2 structures",
+    "Direct speaking practice & feedback with Ruhan",
+  ],
+  introVideoUrl: "",
+  introVideoId: "",
+  introVideoEmbedUrl: "",
+  introVideoThumbnail: "",
+  introVideoTitle: "",
+  introVideoCaption: "",
+  showIntroVideo: true,
+};
+
+const HERO_UI_COPY = {
+  videoPlaceholderBadge: "Academy Intro Video",
+  videoPlaceholderDescription:
+    "Watch how our step-by-step Bengali-to-English method prepares you for Band 6.5+ and confident everyday speaking.",
+  whatsappLabel: "WhatsApp",
+};
+
 export default function HeroSection({ hero }) {
   const data = {
-    ...siteConfig.defaults.hero,
+    ...DEFAULT_HERO,
     ...(hero || {}),
   };
 
   const highlights =
     Array.isArray(data.trustHighlights) && data.trustHighlights.length > 0
       ? data.trustHighlights
-      : siteConfig.defaults.hero.trustHighlights;
+      : DEFAULT_HERO.trustHighlights;
 
-  const hasIntroVideo = Boolean(data.introVideoEmbedUrl);
+  const hasIntroVideo =
+    data.showIntroVideo !== false && Boolean(data.introVideoEmbedUrl);
 
   return (
     <section
@@ -31,7 +65,7 @@ export default function HeroSection({ hero }) {
         className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-brand-red/10 blur-3xl"
       />
 
-      <div className={`${siteConfig.layout.container} py-12 sm:py-16 lg:py-20`}>
+      <div className="site-container py-12 sm:py-16 lg:py-20">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
           {/* Left Column: Authoritative Intro & CTAs */}
           <div className="lg:col-span-6">
@@ -55,7 +89,7 @@ export default function HeroSection({ hero }) {
                 className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-red px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-red-hover"
               >
                 <PlayCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{data.primaryCtaLabel || "Watch Free Classes"}</span>
+                <span>{data.primaryCtaLabel || DEFAULT_HERO.primaryCtaLabel}</span>
               </Link>
 
               <a
@@ -65,7 +99,9 @@ export default function HeroSection({ hero }) {
                 className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/25 bg-brand-navy-hover/70 px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:border-white/40 hover:bg-brand-navy-hover"
               >
                 <FaWhatsapp className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{data.secondaryCtaLabel || "Enroll via WhatsApp"}</span>
+                <span>
+                  {data.secondaryCtaLabel || DEFAULT_HERO.secondaryCtaLabel}
+                </span>
               </a>
             </div>
 
@@ -91,7 +127,10 @@ export default function HeroSection({ hero }) {
             <div className="rounded-2xl border border-white/15 bg-brand-navy-hover/50 p-2.5 shadow-2xl sm:p-3">
               {hasIntroVideo ? (
                 <VideoEmbedCard
-                  title={`${siteConfig.academyName} Intro — ${data.instructorName}`}
+                  title={
+                    data.introVideoTitle ||
+                    `${siteConfig.academyName} Intro — ${data.instructorName}`
+                  }
                   platform="youtube"
                   embedUrl={data.introVideoEmbedUrl}
                   thumbnailUrl={data.introVideoThumbnail}
@@ -109,30 +148,41 @@ export default function HeroSection({ hero }) {
                     />
                   </div>
                   <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-brand-red/20 px-3 py-1 text-xs font-semibold text-white">
-                    <GraduationCap className="h-3.5 w-3.5 text-brand-red" aria-hidden="true" />
-                    <span>Academy Intro Video</span>
+                    <GraduationCap
+                      className="h-3.5 w-3.5 text-brand-red"
+                      aria-hidden="true"
+                    />
+                    <span>{HERO_UI_COPY.videoPlaceholderBadge}</span>
                   </span>
                   <h2 className="mt-3 text-lg font-bold text-white sm:text-xl">
                     {data.instructorName}
                   </h2>
                   <p className="mt-1 max-w-sm text-xs leading-relaxed text-white/75 sm:text-sm">
-                    {data.instructorRole} · Watch how our Bengali-to-English IELTS
-                    method prepares you step by step for Band 6.5+.
+                    {data.instructorRole} · {HERO_UI_COPY.videoPlaceholderDescription}
                   </p>
                 </div>
               )}
 
-              {/* Compact Instructor Bar under Video */}
+              {/* Compact Instructor / Video Caption Bar */}
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1.5 pb-0.5 text-xs text-white/80">
-                <div className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-brand-red" />
-                  <span className="font-semibold text-white">
-                    {data.instructorName}
-                  </span>
-                  <span className="text-white/60">· {data.instructorRole}</span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-brand-red" />
+                    <span className="truncate font-semibold text-white">
+                      {hasIntroVideo && data.introVideoTitle
+                        ? data.introVideoTitle
+                        : data.instructorName}
+                    </span>
+                    <span className="truncate text-white/60">
+                      ·{" "}
+                      {hasIntroVideo && data.introVideoCaption
+                        ? data.introVideoCaption
+                        : data.instructorRole}
+                    </span>
+                  </div>
                 </div>
                 <span className="font-medium text-white/70">
-                  WhatsApp: {siteConfig.contact.whatsappDisplay}
+                  {HERO_UI_COPY.whatsappLabel}: {siteConfig.contact.whatsappDisplay}
                 </span>
               </div>
             </div>

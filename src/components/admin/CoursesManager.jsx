@@ -12,6 +12,7 @@ import {
   ExternalLink,
   FolderPlus,
   Video,
+  ListVideo,
   X,
 } from "lucide-react";
 import { FaYoutube, FaFacebookF } from "react-icons/fa";
@@ -187,7 +188,8 @@ export default function CoursesManager({
           Course Categories &amp; Videos
         </h1>
         <p className="mt-1 text-sm text-text-muted">
-          Organize classes by category and attach YouTube or Facebook video URLs.
+          Organize classes by category and paste YouTube video, YouTube playlist,
+          or Facebook video links.
         </p>
       </div>
 
@@ -377,7 +379,7 @@ export default function CoursesManager({
 
             <div>
               <label className="block text-xs font-semibold uppercase text-text-muted">
-                YouTube or Facebook Video URL
+                YouTube Video / Playlist or Facebook URL
               </label>
               <input
                 type="url"
@@ -386,7 +388,7 @@ export default function CoursesManager({
                 onChange={(e) =>
                   setVideoForm((prev) => ({ ...prev, sourceUrl: e.target.value }))
                 }
-                placeholder="https://www.youtube.com/watch?v=... or https://www.facebook.com/watch/?v=..."
+                placeholder="https://www.youtube.com/watch?v=... or https://www.youtube.com/playlist?list=..."
                 className="mt-1 w-full rounded-lg border border-border-mist px-3 py-2.5 text-sm text-text-primary focus:border-brand-navy focus:outline-none"
               />
             </div>
@@ -520,6 +522,12 @@ export default function CoursesManager({
                         <span className="rounded bg-bg-light px-2 py-0.5 text-[11px] font-semibold text-brand-navy">
                           {video.category?.name || "Uncategorized"}
                         </span>
+                        {video.isPlaylist && (
+                          <span className="inline-flex items-center gap-1 rounded bg-brand-red/10 px-2 py-0.5 text-[11px] font-semibold text-brand-red">
+                            <ListVideo className="h-3 w-3" aria-hidden="true" />
+                            <span>Playlist</span>
+                          </span>
+                        )}
                         {!video.isPublished && (
                           <span className="rounded bg-brand-red/10 px-2 py-0.5 text-[11px] font-semibold text-brand-red">
                             Draft

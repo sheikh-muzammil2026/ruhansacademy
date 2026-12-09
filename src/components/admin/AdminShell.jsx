@@ -16,18 +16,23 @@ import {
 } from "lucide-react";
 import BrandLogo from "@/components/common/BrandLogo";
 import siteConfig from "@/config/siteConfig";
+import { AUTH_ROUTES } from "@/lib/authConstants";
 import { logoutAccount } from "@/lib/authApi";
 
-const ADMIN_NAV_ITEMS = [
-  { label: "Overview", href: "/admin", icon: LayoutDashboard },
-  { label: "Hero & Stats", href: "/admin/hero-stats", icon: SlidersHorizontal },
-  { label: "Course Videos", href: "/admin/courses", icon: Video },
-  { label: "Testimonials", href: "/admin/testimonials", icon: MessageSquareQuote },
-  { label: "Gallery Media", href: "/admin/gallery", icon: Images },
-];
+const ADMIN_BASE = AUTH_ROUTES.adminDashboard;
+const DEFAULT_ADMIN_NAME = "Administrator";
+const LOGOUT_LABEL = "Logout";
 
-const STUDENT_NAV_ITEMS = [
-  { label: "My Dashboard", href: "/admin", icon: LayoutDashboard },
+const ADMIN_NAV_ITEMS = [
+  { label: "Overview", href: ADMIN_BASE, icon: LayoutDashboard },
+  {
+    label: "Hero & Stats",
+    href: `${ADMIN_BASE}/hero-stats`,
+    icon: SlidersHorizontal,
+  },
+  { label: "Course Videos", href: `${ADMIN_BASE}/courses`, icon: Video },
+  { label: "Reviews", href: `${ADMIN_BASE}/testimonials`, icon: MessageSquareQuote },
+  { label: "Media Gallery", href: `${ADMIN_BASE}/gallery`, icon: Images },
 ];
 
 export default function AdminShell({ admin, children }) {
@@ -36,17 +41,14 @@ export default function AdminShell({ admin, children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
-  const isAdmin = admin?.role === "admin";
-  const navItems = isAdmin ? ADMIN_NAV_ITEMS : STUDENT_NAV_ITEMS;
-
   async function handleSignOut() {
     setSigningOut(true);
     try {
       await logoutAccount();
     } catch {
-      // Proceed to login even if cookie already cleared
+      // Proceed to login even if session already expired
     } finally {
-      router.push(siteConfig.authRoutes.login);
+      router.push(AUTH_ROUTES.login);
       router.refresh();
     }
   }
@@ -56,15 +58,15 @@ export default function AdminShell({ admin, children }) {
       {/* Desktop Sidebar */}
       <aside className="hidden w-64 shrink-0 flex-col border-r border-white/10 bg-brand-navy text-white lg:flex no-print">
         <div className="flex h-[72px] items-center border-b border-white/10 px-5">
-          <BrandLogo href="/admin" variant="dark" showSubtitle={false} />
+          <BrandLogo href={ADMIN_BASE} variant="dark" showSubtitle={false} />
         </div>
 
-        <nav className="flex-1 space-y-1 p-4" aria-label="Dashboard Navigation">
-          {navItems.map((item) => {
+        <nav className="flex-1 space-y-1 p-4" aria-label="Admin CMS Navigation">
+          {ADMIN_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive =
-              item.href === "/admin"
-                ? pathname === "/admin"
+              item.href === ADMIN_BASE
+                ? pathname === ADMIN_BASE
                 : pathname.startsWith(item.href);
 
             return (
@@ -87,10 +89,10 @@ export default function AdminShell({ admin, children }) {
         <div className="border-t border-white/10 p-4">
           <div className="mb-3 rounded-lg bg-brand-navy-hover/70 px-3 py-2.5">
             <p className="truncate text-xs font-semibold text-white">
-              {admin?.fullName || admin?.name || siteConfig.instructor.name}
+              {admin?.fullName || admin?.name || DEFAULT_ADMIN_NAME}
             </p>
             <p className="truncate text-[11px] text-white/65">
-              {admin?.email || "Account"}
+              {admin?.email || "Administrator"}
             </p>
           </div>
 
@@ -110,7 +112,7 @@ export default function AdminShell({ admin, children }) {
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
-                {signingOut ? "Signing out..." : siteConfig.authLabels.logout}
+                {signingOut ? "Signing out..." : LOGOUT_LABEL}
               </span>
             </button>
           </div>
@@ -131,7 +133,7 @@ export default function AdminShell({ admin, children }) {
           <div className="relative z-10 flex w-64 flex-col bg-brand-navy text-white shadow-2xl">
             <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
               <BrandLogo
-                href="/admin"
+                href={ADMIN_BASE}
                 variant="dark"
                 showSubtitle={false}
                 onClick={() => setSidebarOpen(false)}
@@ -146,11 +148,11 @@ export default function AdminShell({ admin, children }) {
               </button>
             </div>
             <nav className="flex-1 space-y-1 p-4">
-              {navItems.map((item) => {
+              {ADMIN_NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const isActive =
-                  item.href === "/admin"
-                    ? pathname === "/admin"
+                  item.href === ADMIN_BASE
+                    ? pathname === ADMIN_BASE
                     : pathname.startsWith(item.href);
 
                 return (
@@ -177,7 +179,7 @@ export default function AdminShell({ admin, children }) {
                 className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-brand-red px-3 py-2 text-xs font-semibold text-white"
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{siteConfig.authLabels.logout}</span>
+                <span>{LOGOUT_LABEL}</span>
               </button>
             </div>
           </div>
@@ -199,14 +201,10 @@ export default function AdminShell({ admin, children }) {
             </button>
             <div>
               <p className="text-sm font-bold text-text-primary sm:text-base">
-                {isAdmin
-                  ? `${siteConfig.academyName} CMS`
-                  : `${siteConfig.academyName} Student Dashboard`}
+                {siteConfig.academyName} Admin CMS
               </p>
               <p className="hidden text-xs text-text-muted sm:block">
-                {isAdmin
-                  ? "Manage homepage content, course classes, results, and gallery"
-                  : "Signed in to your student account"}
+                Manage hero intro video, stats, course playlists, reviews, and media gallery
               </p>
             </div>
           </div>
@@ -226,7 +224,7 @@ export default function AdminShell({ admin, children }) {
               className="inline-flex items-center gap-1.5 rounded-lg bg-brand-red px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-red-hover disabled:opacity-60"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{siteConfig.authLabels.logout}</span>
+              <span>{LOGOUT_LABEL}</span>
             </button>
           </div>
         </header>

@@ -1,5 +1,4 @@
 import { cacheLife, cacheTag } from "next/cache";
-import siteConfig from "@/config/siteConfig";
 import { serverApiFetch } from "@/lib/apiClient";
 
 export async function getHomepageData() {
@@ -12,35 +11,49 @@ export async function getHomepageData() {
     const payload = response?.data || {};
 
     return {
-      hero: {
-        ...siteConfig.defaults.hero,
-        ...(payload.hero || {}),
-      },
-      stats:
-        Array.isArray(payload.stats) && payload.stats.length > 0
-          ? payload.stats
-          : siteConfig.defaults.stats,
-      categories:
-        Array.isArray(payload.categories) && payload.categories.length > 0
-          ? payload.categories
-          : siteConfig.defaults.categories,
+      hero: payload.hero || null,
+      stats: Array.isArray(payload.stats) ? payload.stats : [],
+      categories: Array.isArray(payload.categories) ? payload.categories : [],
       videos: Array.isArray(payload.videos) ? payload.videos : [],
-      testimonials:
-        Array.isArray(payload.testimonials) && payload.testimonials.length > 0
-          ? payload.testimonials
-          : siteConfig.defaults.testimonials,
+      testimonials: Array.isArray(payload.testimonials)
+        ? payload.testimonials
+        : [],
       gallery: Array.isArray(payload.gallery) ? payload.gallery : [],
       fromBackend: true,
     };
   } catch {
-    // Graceful fallback when Express server is unavailable during build or initial setup
+    // Graceful empty fallback; each section component applies its own local defaults
     return {
-      hero: siteConfig.defaults.hero,
-      stats: siteConfig.defaults.stats,
-      categories: siteConfig.defaults.categories,
-      videos: siteConfig.defaults.videos,
-      testimonials: siteConfig.defaults.testimonials,
-      gallery: siteConfig.defaults.gallery,
+      hero: null,
+      stats: [],
+      categories: [],
+      videos: [],
+      testimonials: [],
+      gallery: [],
+      fromBackend: false,
+    };
+  }
+}
+
+export async function getCoursesPageData() {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("courses");
+  cacheTag("homepage");
+
+  try {
+    const response = await serverApiFetch("/courses");
+    const payload = response?.data || {};
+
+    return {
+      categories: Array.isArray(payload.categories) ? payload.categories : [],
+      videos: Array.isArray(payload.videos) ? payload.videos : [],
+      fromBackend: true,
+    };
+  } catch {
+    return {
+      categories: [],
+      videos: [],
       fromBackend: false,
     };
   }

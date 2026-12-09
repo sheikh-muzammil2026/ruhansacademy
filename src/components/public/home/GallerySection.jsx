@@ -11,7 +11,21 @@ import {
   Film,
   Image as ImageIcon,
 } from "lucide-react";
-import siteConfig from "@/config/siteConfig";
+
+const GALLERY_COPY = {
+  eyebrow: "Academy Gallery",
+  heading: "Scorecards, Live Class Moments & Milestones",
+  description:
+    "Browse verified score reports, student achievements, and class clips from our academy community.",
+  emptyTitle: "Gallery Highlights Coming Soon",
+  emptyDescription:
+    "Student scorecards, class photos, and video clips published from the Admin Dashboard will appear here automatically.",
+  filters: [
+    { key: "all", label: "All Media" },
+    { key: "image", label: "Photos" },
+    { key: "video", label: "Videos" },
+  ],
+};
 
 export default function GallerySection({ gallery = [] }) {
   const [mediaFilter, setMediaFilter] = useState("all");
@@ -58,33 +72,25 @@ export default function GallerySection({ gallery = [] }) {
   const hasVideos = safeGallery.some((i) => i.mediaType === "video");
 
   return (
-    <section
-      id="gallery"
-      className={`bg-bg-light ${siteConfig.layout.sectionPadding}`}
-    >
-      <div className={siteConfig.layout.container}>
+    <section id="gallery" className="site-section bg-bg-light">
+      <div className="site-container">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-red">
               <Images className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Academy Gallery</span>
+              <span>{GALLERY_COPY.eyebrow}</span>
             </span>
             <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-text-primary sm:text-3xl">
-              Scorecards, Live Class Moments &amp; Milestones
+              {GALLERY_COPY.heading}
             </h2>
             <p className="mt-2.5 text-sm leading-relaxed text-text-muted sm:text-base">
-              Browse verified IELTS score reports, student achievements, and
-              short class clips from Ruhans Academy.
+              {GALLERY_COPY.description}
             </p>
           </div>
 
           {safeGallery.length > 0 && hasImages && hasVideos && (
             <div className="flex items-center gap-2">
-              {[
-                { key: "all", label: "All Media" },
-                { key: "image", label: "Photos" },
-                { key: "video", label: "Videos" },
-              ].map((tab) => {
+              {GALLERY_COPY.filters.map((tab) => {
                 const isSelected = mediaFilter === tab.key;
                 return (
                   <button
@@ -189,11 +195,10 @@ export default function GallerySection({ gallery = [] }) {
               <Images className="h-6 w-6" aria-hidden="true" />
             </span>
             <h3 className="mt-4 text-base font-bold text-text-primary">
-              Gallery Highlights Coming Soon
+              {GALLERY_COPY.emptyTitle}
             </h3>
             <p className="mt-1.5 max-w-md text-sm text-text-muted">
-              Student IELTS scorecards, class photos, and video clips uploaded
-              from the Admin Dashboard will appear here automatically.
+              {GALLERY_COPY.emptyDescription}
             </p>
           </div>
         )}

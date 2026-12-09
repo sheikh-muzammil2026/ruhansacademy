@@ -1,8 +1,55 @@
 "use client";
 
 import { useMemo } from "react";
-import { Award, Quote } from "lucide-react";
+import { Award, Quote, Star } from "lucide-react";
 import siteConfig from "@/config/siteConfig";
+
+const DEFAULT_TESTIMONIALS = [
+  {
+    _id: "sample-1",
+    studentName: "Tanvir Ahmed",
+    courseOrScoreTag: "IELTS Academic · Band 4.5 to 6.5",
+    rating: 5,
+    avatarUrl: "",
+    comment:
+      "Before joining Ruhan bhai's batch, Writing Task 2 felt impossible. Breaking down body paragraphs in clear Bengali helped me jump from 4.5 to 6.5 in two months.",
+  },
+  {
+    _id: "sample-2",
+    studentName: "Nusrat Jahan Mim",
+    courseOrScoreTag: "IELTS General · Overall Band 7.0",
+    rating: 5,
+    avatarUrl: "",
+    comment:
+      "The mock speaking drills removed my hesitation completely. Every correction was direct, practical, and easy to apply on exam day.",
+  },
+  {
+    _id: "sample-3",
+    studentName: "Rakibul Hasan",
+    courseOrScoreTag: "Spoken English Batch",
+    rating: 5,
+    avatarUrl: "",
+    comment:
+      "I understood English before but froze whenever I had to speak. Practicing sentence patterns daily in class gave me real confidence for job interviews.",
+  },
+  {
+    _id: "sample-4",
+    studentName: "Farhana Islam",
+    courseOrScoreTag: "IELTS Writing & Speaking · Band 6.5",
+    rating: 5,
+    avatarUrl: "",
+    comment:
+      "No unnecessary jargon or memorized essays. Ruhan sir teaches how examiners actually grade coherence, grammar accuracy, and pronunciation.",
+  },
+];
+
+const REVIEWS_COPY = {
+  eyebrow: "Student Reviews & Feedback",
+  heading: "Real Band Jumps & Student Reviews",
+  description:
+    "Hover over any review card to pause the strip and read how students improved their IELTS bands and spoken fluency.",
+  studentSubtitle: "Verified Student",
+};
 
 function getInitials(name) {
   const parts = String(name || "ST")
@@ -15,6 +62,11 @@ function getInitials(name) {
 }
 
 function TestimonialCard({ item }) {
+  const ratingValue = Math.min(
+    5,
+    Math.max(1, Math.round(Number(item.rating) || 5))
+  );
+
   return (
     <article className="flex w-[310px] shrink-0 flex-col justify-between rounded-xl border border-border-mist bg-bg-light p-6 shadow-xs transition-colors hover:border-brand-navy/35 sm:w-[370px]">
       <div>
@@ -28,20 +80,50 @@ function TestimonialCard({ item }) {
           </span>
         </div>
 
-        <p className="mt-4 text-sm leading-relaxed text-text-primary">
+        {/* 1-5 Star Rating */}
+        <div
+          className="mt-3.5 flex items-center gap-1"
+          aria-label={`Rated ${ratingValue} out of 5 stars`}
+        >
+          {[1, 2, 3, 4, 5].map((starIndex) => (
+            <Star
+              key={starIndex}
+              className={`h-3.5 w-3.5 ${
+                starIndex <= ratingValue
+                  ? "fill-brand-red text-brand-red"
+                  : "text-border-mist"
+              }`}
+              aria-hidden="true"
+            />
+          ))}
+        </div>
+
+        <p className="mt-3 text-sm leading-relaxed text-text-primary">
           &ldquo;{item.comment}&rdquo;
         </p>
       </div>
 
       <div className="mt-6 flex items-center gap-3 border-t border-border-mist pt-4">
-        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-bg-soft text-xs font-bold text-brand-navy">
-          {getInitials(item.studentName)}
-        </span>
+        {item.avatarUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={item.avatarUrl}
+            alt={item.studentName}
+            loading="lazy"
+            className="h-10 w-10 shrink-0 rounded-full border border-border-mist object-cover"
+          />
+        ) : (
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-bg-soft text-xs font-bold text-brand-navy">
+            {getInitials(item.studentName)}
+          </span>
+        )}
         <div className="min-w-0">
           <p className="truncate text-sm font-bold text-text-primary">
             {item.studentName}
           </p>
-          <p className="text-xs text-text-muted">Ruhans Academy Student</p>
+          <p className="text-xs text-text-muted">
+            {siteConfig.academyName} · {REVIEWS_COPY.studentSubtitle}
+          </p>
         </div>
       </div>
     </article>
@@ -52,7 +134,7 @@ export default function TestimonialsSection({ testimonials = [] }) {
   const items = useMemo(() => {
     return Array.isArray(testimonials) && testimonials.length > 0
       ? testimonials
-      : siteConfig.defaults.testimonials;
+      : DEFAULT_TESTIMONIALS;
   }, [testimonials]);
 
   // Ensure each marquee half fills wide screens seamlessly
@@ -62,7 +144,10 @@ export default function TestimonialsSection({ testimonials = [] }) {
     while (repeated.length < targetCount) {
       for (const item of items) {
         repeated.push(item);
-        if (repeated.length >= targetCount && repeated.length % items.length === 0) {
+        if (
+          repeated.length >= targetCount &&
+          repeated.length % items.length === 0
+        ) {
           break;
         }
       }
@@ -71,22 +156,18 @@ export default function TestimonialsSection({ testimonials = [] }) {
   }, [items]);
 
   return (
-    <section
-      id="results"
-      className={`overflow-hidden bg-bg-soft ${siteConfig.layout.sectionPadding}`}
-    >
-      <div className={siteConfig.layout.container}>
+    <section id="reviews" className="site-section overflow-hidden bg-bg-soft">
+      <div className="site-container">
         <div className="max-w-2xl">
           <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-red">
             <Award className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Student Results &amp; Feedback</span>
+            <span>{REVIEWS_COPY.eyebrow}</span>
           </span>
           <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-text-primary sm:text-3xl">
-            Real Band Jumps &amp; Student Reviews
+            {REVIEWS_COPY.heading}
           </h2>
           <p className="mt-2.5 text-sm leading-relaxed text-text-muted sm:text-base">
-            Hover over any review card to pause the strip and read how students
-            improved their IELTS bands and spoken fluency.
+            {REVIEWS_COPY.description}
           </p>
         </div>
       </div>

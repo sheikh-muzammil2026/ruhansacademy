@@ -12,8 +12,22 @@ import {
   ArrowRight,
   SlidersHorizontal,
   CheckCircle2,
+  EyeOff,
+  Star,
 } from "lucide-react";
 import siteConfig from "@/config/siteConfig";
+import { AUTH_ROUTES } from "@/lib/authConstants";
+
+const ADMIN_BASE = AUTH_ROUTES.adminDashboard;
+const DEFAULT_INSTRUCTOR_NAME = "Mehedi Alam Ruhan";
+const DEFAULT_HERO_HEADING =
+  "Structured IELTS Band 6.5+ & Spoken English With Mehedi Alam Ruhan";
+const DEFAULT_STATS = [
+  { id: "default-1", value: "450+", label: "Band 6.5+ Achievers" },
+  { id: "default-2", value: "2,800+", label: "Active Students" },
+  { id: "default-3", value: "180+", label: "Video Lessons" },
+  { id: "default-4", value: "45+", label: "Batches Completed" },
+];
 
 export default function AdminOverview({
   settings,
@@ -25,68 +39,77 @@ export default function AdminOverview({
 
   const handlePrint = useReactToPrint({
     contentRef: printRef,
-    documentTitle: "Ruhans-Academy-Content-Report",
+    documentTitle: `${siteConfig.academyName.replace(/\s+/g, "-")}-Content-Report`,
   });
 
   const categories = courses?.categories || [];
   const videos = courses?.videos || [];
-  const stats = settings?.stats || siteConfig.defaults.stats;
-  const hero = settings?.hero || siteConfig.defaults.hero;
+  const stats =
+    Array.isArray(settings?.stats) && settings.stats.length > 0
+      ? settings.stats
+      : DEFAULT_STATS;
+  const hero = {
+    heading: DEFAULT_HERO_HEADING,
+    introVideoUrl: "",
+    showIntroVideo: true,
+    ...(settings?.hero || {}),
+  };
+  const isIntroVideoVisible = hero.showIntroVideo !== false && Boolean(hero.introVideoUrl);
 
   const summaryCards = [
     {
       label: "Course Categories",
       value: categories.length,
-      href: "/admin/courses",
+      href: `${ADMIN_BASE}/courses`,
       icon: FolderKanban,
     },
     {
       label: "Course Videos",
       value: videos.length,
-      href: "/admin/courses",
+      href: `${ADMIN_BASE}/courses`,
       icon: Video,
     },
     {
-      label: "Student Testimonials",
+      label: "Student Reviews",
       value: testimonials.length,
-      href: "/admin/testimonials",
+      href: `${ADMIN_BASE}/testimonials`,
       icon: MessageSquareQuote,
     },
     {
       label: "Gallery Items",
       value: gallery.length,
-      href: "/admin/gallery",
+      href: `${ADMIN_BASE}/gallery`,
       icon: Images,
     },
   ];
 
   const quickActions = [
     {
-      title: "Hero & Stats Settings",
+      title: "Hero Video & Stats Manager",
       description:
-        "Edit homepage headline, YouTube intro video, CTA links, and the 4 academy metrics.",
-      href: "/admin/hero-stats",
+        "Manage the YouTube intro video, visibility toggle, hero copy, and dynamic stat cards with icons.",
+      href: `${ADMIN_BASE}/hero-stats`,
       icon: SlidersHorizontal,
     },
     {
-      title: "Manage Course Videos",
+      title: "Course Videos & Playlists",
       description:
-        "Create course categories and add YouTube or Facebook video classes.",
-      href: "/admin/courses",
+        "Create course categories and publish YouTube videos, YouTube playlists, or Facebook lessons.",
+      href: `${ADMIN_BASE}/courses`,
       icon: Video,
     },
     {
-      title: "Manage Testimonials",
+      title: "Student Reviews Manager",
       description:
-        "Add, edit, or reorder student band score reviews in the scrolling marquee.",
-      href: "/admin/testimonials",
+        "Add, edit, rate (1-5 stars), upload avatars, toggle visibility, and reorder homepage reviews.",
+      href: `${ADMIN_BASE}/testimonials`,
       icon: MessageSquareQuote,
     },
     {
-      title: "Upload Gallery Media",
+      title: "Media Gallery Manager",
       description:
-        "Upload IELTS scorecards, class photos, videos, or attach video links.",
-      href: "/admin/gallery",
+        "Upload photos via Cloudinary or external URLs, and attach YouTube or Facebook video clips.",
+      href: `${ADMIN_BASE}/gallery`,
       icon: Images,
     },
   ];
@@ -119,10 +142,10 @@ export default function AdminOverview({
         {/* Print-only Header */}
         <div className="hidden border-b-2 border-brand-navy pb-4 print:block">
           <h2 className="text-xl font-extrabold text-brand-navy">
-            {siteConfig.academyName} — Content &amp; Results Summary
+            {siteConfig.academyName} — Content &amp; Reviews Summary
           </h2>
           <p className="mt-1 text-xs text-text-muted">
-            Lead Instructor: {siteConfig.instructor.name} · Contact:{" "}
+            Lead Instructor: {DEFAULT_INSTRUCTOR_NAME} ·{" "}
             {siteConfig.contact.phoneDisplay}
           </p>
         </div>
@@ -171,26 +194,35 @@ export default function AdminOverview({
                   Hero Intro YouTube Video
                 </dt>
                 <dd className="flex items-center gap-2 text-text-primary">
-                  <CheckCircle2
-                    className={`h-4 w-4 shrink-0 ${
-                      hero.introVideoUrl ? "text-brand-navy" : "text-text-muted"
-                    }`}
-                    aria-hidden="true"
-                  />
+                  {hero.showIntroVideo === false ? (
+                    <EyeOff
+                      className="h-4 w-4 shrink-0 text-brand-red"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <CheckCircle2
+                      className={`h-4 w-4 shrink-0 ${
+                        isIntroVideoVisible ? "text-brand-navy" : "text-text-muted"
+                      }`}
+                      aria-hidden="true"
+                    />
+                  )}
                   <span className="truncate">
-                    {hero.introVideoUrl ||
-                      "Not set yet (showing branded academy placeholder)"}
+                    {hero.showIntroVideo === false
+                      ? "Hidden on homepage (visibility toggle OFF)"
+                      : hero.introVideoUrl ||
+                        "Not set yet (showing branded placeholder)"}
                   </span>
                 </dd>
               </div>
               <div>
                 <dt className="text-xs font-semibold uppercase text-text-muted">
-                  Published Public Metrics
+                  Published Public Metrics ({stats.length})
                 </dt>
                 <dd className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {stats.map((stat, idx) => (
                     <div
-                      key={`${stat.label}-${idx}`}
+                      key={stat.id || `${stat.label}-${idx}`}
                       className="rounded-lg border border-border-mist bg-bg-soft p-3"
                     >
                       <p className="text-lg font-extrabold text-brand-navy">
@@ -219,11 +251,18 @@ export default function AdminOverview({
                       <span className="text-sm font-bold text-text-primary">
                         {item.studentName}
                       </span>
-                      <span className="rounded-full bg-brand-navy px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                        {item.courseOrScoreTag}
+                      <span className="inline-flex items-center gap-1 rounded-full bg-brand-navy px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                        <Star
+                          className="h-3 w-3 fill-brand-red text-brand-red"
+                          aria-hidden="true"
+                        />
+                        <span>{item.rating || 5}</span>
                       </span>
                     </div>
-                    <p className="mt-1.5 line-clamp-2 text-xs text-text-muted">
+                    <p className="mt-1 text-[11px] font-semibold text-brand-navy">
+                      {item.courseOrScoreTag}
+                    </p>
+                    <p className="mt-1 line-clamp-2 text-xs text-text-muted">
                       {item.comment}
                     </p>
                   </li>
@@ -231,8 +270,8 @@ export default function AdminOverview({
               </ul>
             ) : (
               <p className="mt-4 text-sm text-text-muted">
-                No student testimonials added yet. Add reviews in the Testimonials
-                tab to feed the homepage marquee.
+                No student reviews added yet. Add reviews in the Reviews tab to
+                populate the homepage section.
               </p>
             )}
           </div>

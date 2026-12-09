@@ -16,6 +16,7 @@ import {
   Loader2,
 } from "lucide-react";
 import siteConfig from "@/config/siteConfig";
+import { AUTH_ROUTES } from "@/lib/authConstants";
 import BrandLogo from "@/components/common/BrandLogo";
 import { registerAccount } from "@/lib/authApi";
 
@@ -81,11 +82,10 @@ export default function RegisterForm() {
         email: form.email.trim(),
         phone: form.phone.trim(),
         password: form.password,
-        confirmPassword: form.confirmPassword,
       });
 
       setSuccessMessage("Account created. Redirecting to your dashboard...");
-      router.push(siteConfig.authRoutes.dashboard);
+      router.push(AUTH_ROUTES.dashboard);
       router.refresh();
     } catch (err) {
       setServerError(
@@ -103,10 +103,10 @@ export default function RegisterForm() {
         <div className="bg-brand-navy px-6 py-7 text-white">
           <BrandLogo href="/" variant="dark" />
           <h1 className="mt-5 text-xl font-bold tracking-tight">
-            Create Your Student Account
+            Create Your Account
           </h1>
           <p className="mt-1 text-xs leading-relaxed text-white/75">
-            Register to access {siteConfig.academyName} courses and updates.
+            Register for {siteConfig.academyName} portal updates and classes.
           </p>
         </div>
 
@@ -344,7 +344,7 @@ export default function RegisterForm() {
             ) : (
               <>
                 <UserPlus className="h-4 w-4" aria-hidden="true" />
-                <span>{siteConfig.authLabels.register}</span>
+                <span>Register</span>
               </>
             )}
           </button>
@@ -352,7 +352,7 @@ export default function RegisterForm() {
           <p className="pt-2 text-center text-sm text-text-muted">
             Already have an account?{" "}
             <Link
-              href={siteConfig.authRoutes.login}
+              href={AUTH_ROUTES.login}
               className="font-semibold text-brand-navy transition-colors hover:text-brand-red"
             >
               Sign in here

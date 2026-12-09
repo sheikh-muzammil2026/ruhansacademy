@@ -13,12 +13,15 @@ import {
   Loader2,
 } from "lucide-react";
 import siteConfig from "@/config/siteConfig";
+import { AUTH_ROUTES } from "@/lib/authConstants";
 import BrandLogo from "@/components/common/BrandLogo";
 import { loginAccount } from "@/lib/authApi";
 
-export default function LoginForm({ redirectTo = "/admin" }) {
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export default function LoginForm({ redirectTo = AUTH_ROUTES.dashboard }) {
   const router = useRouter();
-  const [identifier, setIdentifier] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -27,8 +30,8 @@ export default function LoginForm({ redirectTo = "/admin" }) {
 
   function validate() {
     const errors = {};
-    if (!identifier.trim()) {
-      errors.identifier = "Please enter your email or phone number.";
+    if (!EMAIL_REGEX.test(email.trim())) {
+      errors.email = "Please enter a valid email address.";
     }
     if (!password) {
       errors.password = "Please enter your password.";
@@ -47,14 +50,14 @@ export default function LoginForm({ redirectTo = "/admin" }) {
     setSubmitting(true);
     try {
       await loginAccount({
-        identifier: identifier.trim(),
+        email: email.trim(),
         password,
       });
 
       const safeTarget =
         typeof redirectTo === "string" && redirectTo.startsWith("/")
           ? redirectTo
-          : siteConfig.authRoutes.dashboard;
+          : AUTH_ROUTES.dashboard;
 
       router.push(safeTarget);
       router.refresh();
@@ -77,7 +80,7 @@ export default function LoginForm({ redirectTo = "/admin" }) {
             Sign In to {siteConfig.academyName}
           </h1>
           <p className="mt-1 text-xs leading-relaxed text-white/75">
-            Access your dashboard using your registered email or phone number.
+            Access your portal using your registered email and password.
           </p>
         </div>
 
@@ -95,13 +98,13 @@ export default function LoginForm({ redirectTo = "/admin" }) {
             </div>
           )}
 
-          {/* Email or Phone */}
+          {/* Email Address */}
           <div>
             <label
-              htmlFor="login-identifier"
+              htmlFor="login-email"
               className="block text-xs font-semibold uppercase tracking-wide text-text-muted"
             >
-              Email or Phone Number
+              Email Address
             </label>
             <div className="relative mt-1.5">
               <Mail
@@ -109,27 +112,27 @@ export default function LoginForm({ redirectTo = "/admin" }) {
                 aria-hidden="true"
               />
               <input
-                id="login-identifier"
-                type="text"
-                autoComplete="username"
-                value={identifier}
+                id="login-email"
+                type="email"
+                autoComplete="email"
+                value={email}
                 onChange={(e) => {
-                  setIdentifier(e.target.value);
-                  if (fieldErrors.identifier) {
-                    setFieldErrors((prev) => ({ ...prev, identifier: "" }));
+                  setEmail(e.target.value);
+                  if (fieldErrors.email) {
+                    setFieldErrors((prev) => ({ ...prev, email: "" }));
                   }
                 }}
-                placeholder="email@example.com or 01617-225386"
+                placeholder="you@example.com"
                 className={`w-full rounded-lg border bg-bg-light py-2.5 pl-10 pr-3.5 text-sm text-text-primary placeholder:text-text-muted/60 focus:outline-none ${
-                  fieldErrors.identifier
+                  fieldErrors.email
                     ? "border-brand-red"
                     : "border-border-mist focus:border-brand-navy"
                 }`}
               />
             </div>
-            {fieldErrors.identifier && (
+            {fieldErrors.email && (
               <p className="mt-1 text-xs text-brand-red">
-                {fieldErrors.identifier}
+                {fieldErrors.email}
               </p>
             )}
           </div>
@@ -198,7 +201,7 @@ export default function LoginForm({ redirectTo = "/admin" }) {
             ) : (
               <>
                 <LogIn className="h-4 w-4" aria-hidden="true" />
-                <span>{siteConfig.authLabels.login}</span>
+                <span>Login</span>
               </>
             )}
           </button>
@@ -206,7 +209,7 @@ export default function LoginForm({ redirectTo = "/admin" }) {
           <p className="pt-2 text-center text-sm text-text-muted">
             New to {siteConfig.academyName}?{" "}
             <Link
-              href={siteConfig.authRoutes.register}
+              href={AUTH_ROUTES.register}
               className="font-semibold text-brand-navy transition-colors hover:text-brand-red"
             >
               Create an account

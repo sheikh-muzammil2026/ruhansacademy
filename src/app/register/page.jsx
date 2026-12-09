@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/authServer";
+import { getCurrentUser, getDashboardPathForRole } from "@/lib/authServer";
 import siteConfig from "@/config/siteConfig";
 import Navbar from "@/components/public/shared/Navbar";
 import Footer from "@/components/public/shared/Footer";
@@ -8,13 +8,13 @@ import RegisterForm from "@/components/auth/RegisterForm";
 
 export const metadata = {
   title: `Register | ${siteConfig.academyName}`,
-  description: `Create a student account at ${siteConfig.academyName}.`,
+  description: `Create an account at ${siteConfig.academyName}.`,
 };
 
 async function RegisterGate() {
   const user = await getCurrentUser();
   if (user) {
-    redirect(siteConfig.authRoutes.dashboard);
+    redirect(getDashboardPathForRole(user.role));
   }
 
   return <RegisterForm />;
