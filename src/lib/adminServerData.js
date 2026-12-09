@@ -26,11 +26,13 @@ export async function getAdminSiteSettings() {
     return {
       hero: data.hero || null,
       stats: Array.isArray(data.stats) ? data.stats : [],
+      fetchError: null,
     };
-  } catch {
+  } catch (error) {
     return {
       hero: null,
       stats: [],
+      fetchError: error?.message || "Failed to load site settings.",
     };
   }
 }
@@ -39,44 +41,69 @@ export async function getAdminCourses() {
   try {
     const res = await fetchWithSessionCookie("/admin/courses");
     return {
-      categories: res?.data?.categories || [],
-      videos: res?.data?.videos || [],
+      categories: Array.isArray(res?.data?.categories) ? res.data.categories : [],
+      videos: Array.isArray(res?.data?.videos) ? res.data.videos : [],
+      fetchError: null,
     };
-  } catch {
-    return { categories: [], videos: [] };
+  } catch (error) {
+    return {
+      categories: [],
+      videos: [],
+      fetchError: error?.message || "Failed to load courses catalog.",
+    };
   }
 }
 
 export async function getAdminTestimonials() {
   try {
     const res = await fetchWithSessionCookie("/admin/testimonials");
-    return Array.isArray(res?.data) ? res.data : [];
-  } catch {
-    return [];
+    return {
+      items: Array.isArray(res?.data) ? res.data : [],
+      fetchError: null,
+    };
+  } catch (error) {
+    return {
+      items: [],
+      fetchError: error?.message || "Failed to load student reviews.",
+    };
   }
 }
 
 export async function getAdminGallery() {
   try {
     const res = await fetchWithSessionCookie("/admin/gallery");
-    return Array.isArray(res?.data) ? res.data : [];
-  } catch {
-    return [];
+    return {
+      items: Array.isArray(res?.data) ? res.data : [],
+      fetchError: null,
+    };
+  } catch (error) {
+    return {
+      items: [],
+      fetchError: error?.message || "Failed to load gallery items.",
+    };
   }
 }
 
 export async function getAdminOverviewData() {
-  const [settings, courses, testimonials, gallery] = await Promise.all([
+  const [settings, courses, testimonialsRes, galleryRes] = await Promise.all([
     getAdminSiteSettings(),
     getAdminCourses(),
     getAdminTestimonials(),
     getAdminGallery(),
   ]);
 
+  const firstError =
+    settings.fetchError ||
+    courses.fetchError ||
+    testimonialsRes.fetchError ||
+    galleryRes.fetchError ||
+    null;
+
   return {
     settings,
     courses,
-    testimonials,
-    gallery,
+    testimonials: testimonialsRes.items,
+    gallery: galleryRes.items,
+    fetchError: firstError,
   };
 }

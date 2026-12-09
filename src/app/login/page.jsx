@@ -20,7 +20,9 @@ async function LoginGate({ searchParamsPromise }) {
 
   const params = (await searchParamsPromise) || {};
   const redirectTo =
-    typeof params.from === "string" && params.from.startsWith("/")
+    typeof params.from === "string" &&
+    params.from.startsWith("/") &&
+    !params.from.startsWith("//")
       ? params.from
       : AUTH_ROUTES.dashboard;
 

@@ -1,47 +1,50 @@
 "use client";
 
 import { getStatIconComponent } from "@/lib/statIcons";
+import { useLanguage } from "@/context/LanguageContext";
 
-const DEFAULT_STATS = [
-  {
-    id: "default-stat-1",
-    label: "Band 6.5+ Achievers",
-    value: "450+",
-    sublabel: "Verified IELTS scores",
-    icon: "award",
-    order: 1,
-  },
-  {
-    id: "default-stat-2",
-    label: "Active Students",
-    value: "2,800+",
-    sublabel: "Bangladesh & overseas",
-    icon: "users",
-    order: 2,
-  },
-  {
-    id: "default-stat-3",
-    label: "Video Lessons",
-    value: "180+",
-    sublabel: "IELTS & Spoken modules",
-    icon: "video",
-    order: 3,
-  },
-  {
-    id: "default-stat-4",
-    label: "Batches Completed",
-    value: "45+",
-    sublabel: "Small-group coaching",
-    icon: "graduationCap",
-    order: 4,
-  },
-];
-
-const STATS_ARIA_LABEL = "Academy Highlights & Key Metrics";
+function buildDefaultStats(t) {
+  return [
+    {
+      id: "default-stat-1",
+      label: t("Band 6.5+ Achievers", "ব্যান্ড ৬.৫+ অর্জনকারী"),
+      value: "450+",
+      sublabel: t("Verified IELTS scores", "যাচাইকৃত আইইএলটিএস স্কোর"),
+      icon: "award",
+      order: 1,
+    },
+    {
+      id: "default-stat-2",
+      label: t("Active Students", "সক্রিয় শিক্ষার্থী"),
+      value: "2,800+",
+      sublabel: t("Bangladesh & overseas", "বাংলাদেশ ও বিদেশে"),
+      icon: "users",
+      order: 2,
+    },
+    {
+      id: "default-stat-3",
+      label: t("Video Lessons", "ভিডিও লেসন"),
+      value: "180+",
+      sublabel: t("IELTS & Spoken modules", "আইইএলটিএস ও স্পোকেন মডিউল"),
+      icon: "video",
+      order: 3,
+    },
+    {
+      id: "default-stat-4",
+      label: t("Batches Completed", "সম্পন্ন ব্যাচ"),
+      value: "45+",
+      sublabel: t("Small-group coaching", "ছোট গ্রুপে নিবিড় প্রশিক্ষণ"),
+      icon: "graduationCap",
+      order: 4,
+    },
+  ];
+}
 
 export default function StatsSection({ stats }) {
+  const { t } = useLanguage();
+  const defaultStats = buildDefaultStats(t);
   const items =
-    Array.isArray(stats) && stats.length > 0 ? stats : DEFAULT_STATS;
+    Array.isArray(stats) && stats.length > 0 ? stats : defaultStats;
 
   const gridColsClass =
     items.length === 1
@@ -54,7 +57,10 @@ export default function StatsSection({ stats }) {
 
   return (
     <section
-      aria-label={STATS_ARIA_LABEL}
+      aria-label={t(
+        "Academy Highlights & Key Metrics",
+        "একাডেমির অর্জন ও পরিসংখ্যান"
+      )}
       className="border-y border-white/10 bg-brand-navy text-white"
     >
       <div className="site-container py-10 sm:py-12">

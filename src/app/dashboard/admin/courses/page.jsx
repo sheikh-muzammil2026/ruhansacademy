@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { getAdminCourses } from "@/lib/adminServerData";
 import CoursesManager from "@/components/admin/CoursesManager";
+import AdminSkeleton from "@/components/admin/AdminSkeleton";
 
 async function CoursesContent() {
   const data = await getAdminCourses();
@@ -8,19 +9,14 @@ async function CoursesContent() {
     <CoursesManager
       initialCategories={data.categories}
       initialVideos={data.videos}
+      fetchError={data.fetchError}
     />
   );
 }
 
 export default function AdminCoursesPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="rounded-xl border border-border-mist bg-bg-light p-8 text-sm text-text-muted">
-          Loading courses &amp; video catalog...
-        </div>
-      }
-    >
+    <Suspense fallback={<AdminSkeleton cards={0} blocks={2} />}>
       <CoursesContent />
     </Suspense>
   );

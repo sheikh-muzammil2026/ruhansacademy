@@ -1,33 +1,48 @@
-const DEFAULT_API_URL = "http://localhost:5000/api/v1";
+const DEFAULT_API_ORIGIN = "http://localhost:5000";
+
+function normalizeOrigin(url) {
+  return String(url || DEFAULT_API_ORIGIN)
+    .trim()
+    .replace(/\/api\/v1\/?$/i, "")
+    .replace(/\/api\/?$/i, "")
+    .replace(/\/+$/, "");
+}
+
+function normalizePath(path) {
+  return `/${String(path || "").replace(/^\/+/, "")}`;
+}
+
+export function getServerApiOrigin() {
+  return normalizeOrigin(
+    process.env.API_BASE_URL ||
+      process.env.NEXT_PUBLIC_API_URL ||
+      DEFAULT_API_ORIGIN
+  );
+}
+
+export function getPublicApiOrigin() {
+  return normalizeOrigin(process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_ORIGIN);
+}
 
 export function getServerApiBaseUrl() {
-  return (
-    process.env.API_BASE_URL ||
-    process.env.NEXT_PUBLIC_API_URL ||
-    DEFAULT_API_URL
-  ).replace(/\/+$/, "");
+  return `${getServerApiOrigin()}/api/v1`;
 }
 
 export function getPublicApiBaseUrl() {
-  return (process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_URL).replace(/\/+$/, "");
-}
-
-function toAuthBaseUrl(apiBaseUrl) {
-  return apiBaseUrl.replace(/\/api\/v1$/i, "/api").replace(/\/+$/, "");
+  return `${getPublicApiOrigin()}/api/v1`;
 }
 
 export function getServerAuthBaseUrl() {
-  return `${toAuthBaseUrl(getServerApiBaseUrl())}/auth`;
+  return `${getServerApiOrigin()}/api/auth`;
 }
 
 export function getPublicAuthBaseUrl() {
-  return `${toAuthBaseUrl(getPublicApiBaseUrl())}/auth`;
+  return `${getPublicApiOrigin()}/api/auth`;
 }
 
 export async function serverApiFetch(path, options = {}) {
   const baseUrl = getServerApiBaseUrl();
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  const url = `${baseUrl}${normalizedPath}`;
+  const url = `${baseUrl}${normalizePath(path)}`;
 
   const { headers = {}, ...rest } = options;
 

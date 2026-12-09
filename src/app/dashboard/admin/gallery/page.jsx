@@ -1,21 +1,18 @@
 import { Suspense } from "react";
 import { getAdminGallery } from "@/lib/adminServerData";
 import GalleryManager from "@/components/admin/GalleryManager";
+import AdminSkeleton from "@/components/admin/AdminSkeleton";
 
 async function GalleryContent() {
-  const gallery = await getAdminGallery();
-  return <GalleryManager initialGallery={gallery} />;
+  const data = await getAdminGallery();
+  return (
+    <GalleryManager initialGallery={data.items} fetchError={data.fetchError} />
+  );
 }
 
 export default function AdminGalleryPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="rounded-xl border border-border-mist bg-bg-light p-8 text-sm text-text-muted">
-          Loading media gallery...
-        </div>
-      }
-    >
+    <Suspense fallback={<AdminSkeleton cards={0} blocks={2} />}>
       <GalleryContent />
     </Suspense>
   );

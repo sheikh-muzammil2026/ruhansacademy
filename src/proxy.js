@@ -15,18 +15,9 @@ export function proxy(request) {
   const { pathname } = request.nextUrl;
   const hasSessionCookie = hasBetterAuthSessionCookie(request);
 
-  // Redirect authenticated visitors away from /login and /register
-  if (pathname === "/login" || pathname === "/register") {
-    if (hasSessionCookie) {
-      return NextResponse.redirect(new URL("/dashboard", request.url));
-    }
-    return NextResponse.next();
-  }
-
-  // Canonicalize legacy /admin/login to /login or /dashboard
+  // Canonicalize legacy /admin/login to /login (live session check happens on /login)
   if (pathname === "/admin/login") {
-    const target = hasSessionCookie ? "/dashboard" : "/login";
-    return NextResponse.redirect(new URL(target, request.url));
+    return NextResponse.redirect(new URL("/login", request.url));
   }
 
   // Canonicalize legacy /admin/* paths to /dashboard/admin/*
@@ -44,7 +35,7 @@ export function proxy(request) {
   }
 
   // Protect all /dashboard and /dashboard/** routes at edge layer;
-  // Server Components perform live Better Auth + MongoDB role verification.
+  // Server Components perform live Better Auth + MongoDB role/status verification.
   if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) {
     if (!hasSessionCookie) {
       const loginUrl = new URL("/login", request.url);
@@ -57,5 +48,5 @@ export function proxy(request) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/admin/:path*", "/login", "/register"],
+  matcher: ["/dashboard/:path*", "/admin/:path*"],
 };

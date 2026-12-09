@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { getAdminOverviewData } from "@/lib/adminServerData";
 import AdminOverview from "@/components/admin/AdminOverview";
+import AdminSkeleton from "@/components/admin/AdminSkeleton";
 
 async function OverviewContent() {
   const data = await getAdminOverviewData();
@@ -10,19 +11,14 @@ async function OverviewContent() {
       courses={data.courses}
       testimonials={data.testimonials}
       gallery={data.gallery}
+      fetchError={data.fetchError}
     />
   );
 }
 
 export default function AdminDashboardOverviewPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="rounded-xl border border-border-mist bg-bg-light p-8 text-sm text-text-muted">
-          Loading academy overview...
-        </div>
-      }
-    >
+    <Suspense fallback={<AdminSkeleton cards={4} blocks={2} />}>
       <OverviewContent />
     </Suspense>
   );

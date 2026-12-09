@@ -1,8 +1,7 @@
-import { getPublicAuthBaseUrl } from "@/lib/apiClient";
+import { getPublicApiBaseUrl, getPublicAuthBaseUrl } from "@/lib/apiClient";
 
-async function betterAuthFetch(path, options = {}) {
-  const baseUrl = getPublicAuthBaseUrl();
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+async function jsonAuthRequest(baseUrl, path, options = {}) {
+  const normalizedPath = `/${String(path || "").replace(/^\/+/, "")}`;
   const url = `${baseUrl}${normalizedPath}`;
 
   const { method = "POST", body } = options;
@@ -14,12 +13,22 @@ async function betterAuthFetch(path, options = {}) {
     headers["Content-Type"] = "application/json";
   }
 
-  const response = await fetch(url, {
-    method,
-    credentials: "include",
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  let response;
+  try {
+    response = await fetch(url, {
+      method,
+      credentials: "include",
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    const networkError = new Error(
+      "Unable to reach the authentication server. Please check your connection and try again."
+    );
+    networkError.status = 0;
+    networkError.code = "NETWORK_ERROR";
+    throw networkError;
+  }
 
   let payload = null;
   try {
@@ -33,10 +42,21 @@ async function betterAuthFetch(path, options = {}) {
       payload?.message ||
       payload?.error?.message ||
       `Authentication request failed (${response.status})`;
-    throw new Error(errorMessage);
+    const authError = new Error(errorMessage);
+    authError.status = response.status;
+    authError.code = payload?.code || payload?.error?.code || "";
+    throw authError;
   }
 
   return payload;
+}
+
+function betterAuthFetch(path, options = {}) {
+  return jsonAuthRequest(getPublicAuthBaseUrl(), path, options);
+}
+
+function apiAuthFetch(path, options = {}) {
+  return jsonAuthRequest(`${getPublicApiBaseUrl()}/auth`, path, options);
 }
 
 export function registerAccount({ fullName, name, email, phone, password }) {
@@ -72,5 +92,31 @@ export function logoutAccount() {
 export function getClientSession() {
   return betterAuthFetch("/get-session", {
     method: "GET",
+  });
+}
+
+export function getAccountProfile() {
+  return apiAuthFetch("/me", {
+    method: "GET",
+  });
+}
+
+export function requestPasswordReset({ email }) {
+  return apiAuthFetch("/forgot-password", {
+    method: "POST",
+    body: {
+      email: String(email || "").trim().toLowerCase(),
+    },
+  });
+}
+
+export function resetPasswordWithOtp({ email, otp, newPassword }) {
+  return apiAuthFetch("/reset-password", {
+    method: "POST",
+    body: {
+      email: String(email || "").trim().toLowerCase(),
+      otp: String(otp || "").trim(),
+      newPassword: String(newPassword || ""),
+    },
   });
 }

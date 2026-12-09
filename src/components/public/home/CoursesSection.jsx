@@ -5,27 +5,37 @@ import { BookOpen, ExternalLink, Video, ListVideo } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import siteConfig from "@/config/siteConfig";
 import VideoEmbedCard from "@/components/common/VideoEmbedCard";
+import { useLanguage } from "@/context/LanguageContext";
 
 const DEFAULT_CATEGORIES = [
-  { _id: "default-writing", name: "IELTS Writing", slug: "ielts-writing" },
-  { _id: "default-speaking", name: "IELTS Speaking", slug: "ielts-speaking" },
-  { _id: "default-spoken", name: "Spoken English", slug: "spoken-english" },
-  { _id: "default-grammar", name: "Academic Grammar", slug: "academic-grammar" },
+  {
+    _id: "default-writing",
+    name: "IELTS Writing",
+    nameBn: "আইইএলটিএস রাইটিং",
+    slug: "ielts-writing",
+  },
+  {
+    _id: "default-speaking",
+    name: "IELTS Speaking",
+    nameBn: "আইইএলটিএস স্পিকিং",
+    slug: "ielts-speaking",
+  },
+  {
+    _id: "default-spoken",
+    name: "Spoken English",
+    nameBn: "স্পোকেন ইংলিশ",
+    slug: "spoken-english",
+  },
+  {
+    _id: "default-grammar",
+    name: "Academic Grammar",
+    nameBn: "একাডেমিক গ্রামার",
+    slug: "academic-grammar",
+  },
 ];
 
-const COURSES_COPY = {
-  eyebrow: "Category-Wise Video Classes",
-  heading: "Learn IELTS & Spoken English Module by Module",
-  description:
-    "Pick a topic below and watch full lessons directly from YouTube and Facebook—taught step by step by Mehedi Alam Ruhan.",
-  ctaLabel: "Ask About Live Batches",
-  allTabLabel: "All Classes",
-  emptyTitle: "Classes in this category are being updated",
-  emptyDescription:
-    "New video lessons are published regularly from the academy portal. Reach out on WhatsApp for live batch schedules.",
-};
-
 export default function CoursesSection({ categories = [], videos = [] }) {
+  const { t } = useLanguage();
   const [activeCategory, setActiveCategory] = useState("all");
 
   const normalizedCategories = useMemo(() => {
@@ -67,13 +77,21 @@ export default function CoursesSection({ categories = [], videos = [] }) {
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-red">
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{COURSES_COPY.eyebrow}</span>
+              <span>
+                {t("Category-Wise Video Classes", "ক্যাটাগরি-ভিত্তিক ভিডিও ক্লাস")}
+              </span>
             </span>
             <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-text-primary sm:text-3xl">
-              {COURSES_COPY.heading}
+              {t(
+                "Learn IELTS & Spoken English Module by Module",
+                "মডিউল অনুযায়ী আইইএলটিএস ও স্পোকেন ইংলিশ শিখুন"
+              )}
             </h2>
             <p className="mt-2.5 text-sm leading-relaxed text-text-muted sm:text-base">
-              {COURSES_COPY.description}
+              {t(
+                "Pick a topic below and watch full lessons directly from YouTube and Facebook—taught step by step by Mehedi Alam Ruhan.",
+                "নিচের যেকোনো বিষয় বেছে নিন এবং ইউটিউব ও ফেসবুক থেকে সরাসরি পূর্ণাঙ্গ ক্লাস দেখুন—মেহেদী আলম রুহানের ধাপে ধাপে নির্দেশনায়।"
+              )}
             </p>
           </div>
 
@@ -84,14 +102,16 @@ export default function CoursesSection({ categories = [], videos = [] }) {
             className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-lg border border-border-mist bg-bg-soft px-4 py-2.5 text-sm font-semibold text-brand-navy transition-colors hover:border-brand-navy hover:bg-brand-navy hover:text-white md:self-auto"
           >
             <FaWhatsapp className="h-4 w-4 text-brand-red" aria-hidden="true" />
-            <span>{COURSES_COPY.ctaLabel}</span>
+            <span>
+              {t("Ask About Live Batches", "লাইভ ব্যাচ সম্পর্কে জানুন")}
+            </span>
           </a>
         </div>
 
         {/* Category Filter Tabs */}
         <div
           role="tablist"
-          aria-label="Course Categories"
+          aria-label={t("Course Categories", "কোর্স ক্যাটাগরি")}
           className="mt-8 flex flex-wrap items-center gap-2"
         >
           <button
@@ -105,7 +125,7 @@ export default function CoursesSection({ categories = [], videos = [] }) {
                 : "border-border-mist bg-bg-light text-text-primary hover:border-brand-navy hover:text-brand-navy"
             }`}
           >
-            <span>{COURSES_COPY.allTabLabel}</span>
+            <span>{t("All Classes", "সব ক্লাস")}</span>
             <span
               className={`rounded-full px-2 py-0.5 text-xs ${
                 activeCategory === "all"
@@ -133,7 +153,7 @@ export default function CoursesSection({ categories = [], videos = [] }) {
                     : "border-border-mist bg-bg-light text-text-primary hover:border-brand-navy hover:text-brand-navy"
                 }`}
               >
-                <span>{category.name}</span>
+                <span>{t(category.name, category.nameBn)}</span>
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs ${
                     isActive
@@ -171,12 +191,13 @@ export default function CoursesSection({ categories = [], videos = [] }) {
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="inline-flex items-center rounded-md bg-bg-soft px-2.5 py-1 text-xs font-semibold text-brand-navy">
-                        {video.category?.name || "Course Lesson"}
+                        {video.category?.name ||
+                          t("Course Lesson", "কোর্স লেসন")}
                       </span>
                       {video.isPlaylist && (
                         <span className="inline-flex items-center gap-1 rounded-md bg-brand-red/10 px-2 py-1 text-[11px] font-semibold text-brand-red">
                           <ListVideo className="h-3 w-3" aria-hidden="true" />
-                          <span>Playlist</span>
+                          <span>{t("Playlist", "প্লেলিস্ট")}</span>
                         </span>
                       )}
                     </div>
@@ -186,7 +207,7 @@ export default function CoursesSection({ categories = [], videos = [] }) {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-xs font-medium text-text-muted transition-colors hover:text-brand-red"
                     >
-                      <span>Open link</span>
+                      <span>{t("Open link", "লিংক খুলুন")}</span>
                       <ExternalLink className="h-3 w-3" aria-hidden="true" />
                     </a>
                   </div>
@@ -210,10 +231,16 @@ export default function CoursesSection({ categories = [], videos = [] }) {
               <Video className="h-6 w-6" aria-hidden="true" />
             </span>
             <h3 className="mt-4 text-base font-bold text-text-primary">
-              {COURSES_COPY.emptyTitle}
+              {t(
+                "Classes in this category are being updated",
+                "এই ক্যাটাগরির ক্লাসগুলো আপডেট করা হচ্ছে"
+              )}
             </h3>
             <p className="mt-1.5 max-w-md text-sm text-text-muted">
-              {COURSES_COPY.emptyDescription}
+              {t(
+                "New video lessons are published regularly from the academy portal. Reach out on WhatsApp for live batch schedules.",
+                "একাডেমি পোর্টাল থেকে নিয়মিত নতুন ভিডিও ক্লাস প্রকাশ করা হয়। লাইভ ব্যাচের সময়সূচী জানতে হোয়াটসঅ্যাপে যোগাযোগ করুন।"
+              )}
             </p>
             <a
               href={siteConfig.contact.whatsappHref}
@@ -222,7 +249,10 @@ export default function CoursesSection({ categories = [], videos = [] }) {
               className="mt-5 inline-flex items-center gap-2 rounded-lg bg-brand-red px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-red-hover"
             >
               <FaWhatsapp className="h-4 w-4" aria-hidden="true" />
-              <span>WhatsApp {siteConfig.contact.whatsappDisplay}</span>
+              <span>
+                {t("WhatsApp", "হোয়াটসঅ্যাপ")}{" "}
+                {siteConfig.contact.whatsappDisplay}
+              </span>
             </a>
           </div>
         )}

@@ -1,21 +1,21 @@
 import { Suspense } from "react";
 import { getAdminSiteSettings } from "@/lib/adminServerData";
 import HeroStatsManager from "@/components/admin/HeroStatsManager";
+import AdminSkeleton from "@/components/admin/AdminSkeleton";
 
 async function HeroStatsContent() {
   const settings = await getAdminSiteSettings();
-  return <HeroStatsManager initialSettings={settings} />;
+  return (
+    <HeroStatsManager
+      initialSettings={settings}
+      fetchError={settings.fetchError}
+    />
+  );
 }
 
 export default function AdminHeroStatsPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="rounded-xl border border-border-mist bg-bg-light p-8 text-sm text-text-muted">
-          Loading Hero &amp; Stats settings...
-        </div>
-      }
-    >
+    <Suspense fallback={<AdminSkeleton cards={0} blocks={2} />}>
       <HeroStatsContent />
     </Suspense>
   );

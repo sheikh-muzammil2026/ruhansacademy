@@ -3,8 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import siteConfig from "@/config/siteConfig";
-
-const BRAND_SUBTITLE = "IELTS & Spoken English";
+import { useLanguage } from "@/context/LanguageContext";
 
 export default function BrandLogo({
   href = "/#home",
@@ -12,7 +11,13 @@ export default function BrandLogo({
   showSubtitle = true,
   onClick,
 }) {
+  const { t } = useLanguage();
   const isDarkSurface = variant === "dark";
+  const academyName = t(siteConfig.academyName, siteConfig.academyNameBn);
+  const brandSubtitle = t(
+    "IELTS & Spoken English",
+    "আইইএলটিএস ও স্পোকেন ইংলিশ"
+  );
 
   return (
     <Link
@@ -36,7 +41,7 @@ export default function BrandLogo({
             isDarkSurface ? "text-white" : "text-brand-navy"
           }`}
         >
-          {siteConfig.academyName}
+          {academyName}
         </span>
         {showSubtitle && (
           <span
@@ -44,7 +49,7 @@ export default function BrandLogo({
               isDarkSurface ? "text-white/70" : "text-text-muted"
             }`}
           >
-            {BRAND_SUBTITLE}
+            {brandSubtitle}
           </span>
         )}
       </span>

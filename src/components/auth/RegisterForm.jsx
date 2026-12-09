@@ -19,11 +19,13 @@ import siteConfig from "@/config/siteConfig";
 import { AUTH_ROUTES } from "@/lib/authConstants";
 import BrandLogo from "@/components/common/BrandLogo";
 import { registerAccount } from "@/lib/authApi";
+import { useLanguage } from "@/context/LanguageContext";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function RegisterForm() {
   const router = useRouter();
+  const { t } = useLanguage();
   const [form, setForm] = useState({
     fullName: "",
     email: "",
@@ -38,6 +40,8 @@ export default function RegisterForm() {
   const [successMessage, setSuccessMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  const institutionName = t(siteConfig.academyName, siteConfig.academyNameBn);
+
   function updateField(name, value) {
     setForm((prev) => ({ ...prev, [name]: value }));
     if (fieldErrors[name]) {
@@ -48,20 +52,35 @@ export default function RegisterForm() {
   function validate() {
     const errors = {};
     if (form.fullName.trim().length < 2) {
-      errors.fullName = "Full name must be at least 2 characters.";
+      errors.fullName = t(
+        "Full name must be at least 2 characters.",
+        "পূর্ণ নাম কমপক্ষে ২ অক্ষরের হতে হবে।"
+      );
     }
     if (!EMAIL_REGEX.test(form.email.trim())) {
-      errors.email = "Please enter a valid email address.";
+      errors.email = t(
+        "Please enter a valid email address.",
+        "অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা লিখুন।"
+      );
     }
     const cleanPhone = form.phone.trim().replace(/[\s\-().]/g, "");
     if (!/^\+?\d{8,15}$/.test(cleanPhone)) {
-      errors.phone = "Enter a valid phone number (8 to 15 digits).";
+      errors.phone = t(
+        "Enter a valid phone number (8 to 15 digits).",
+        "একটি সঠিক মোবাইল নম্বর লিখুন (৮ থেকে ১৫ সংখ্যা)।"
+      );
     }
     if (form.password.length < 6) {
-      errors.password = "Password must be at least 6 characters.";
+      errors.password = t(
+        "Password must be at least 6 characters.",
+        "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।"
+      );
     }
     if (form.confirmPassword !== form.password) {
-      errors.confirmPassword = "Passwords do not match.";
+      errors.confirmPassword = t(
+        "Passwords do not match.",
+        "পাসওয়ার্ড দুটি মিলছে না।"
+      );
     }
     return errors;
   }
@@ -77,19 +96,56 @@ export default function RegisterForm() {
 
     setSubmitting(true);
     try {
+      const cleanPhone = form.phone.trim().replace(/\s+/g, "");
       await registerAccount({
         fullName: form.fullName.trim(),
         email: form.email.trim(),
-        phone: form.phone.trim(),
+        phone: cleanPhone,
         password: form.password,
       });
 
-      setSuccessMessage("Account created. Redirecting to your dashboard...");
+      setSuccessMessage(
+        t(
+          "Account created. Redirecting to your dashboard...",
+          "অ্যাকাউন্ট তৈরি হয়েছে। আপনার ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে..."
+        )
+      );
       router.push(AUTH_ROUTES.dashboard);
       router.refresh();
     } catch (err) {
+      const rawMessage = String(err?.message || "").toLowerCase();
+      let friendlyMessage = err?.message;
+
+      if (rawMessage.includes("phone")) {
+        friendlyMessage = t(
+          "An account with this phone number already exists.",
+          "এই মোবাইল নম্বর দিয়ে ইতিমধ্যেই একটি অ্যাকাউন্ট রয়েছে।"
+        );
+        setFieldErrors((prev) => ({ ...prev, phone: friendlyMessage }));
+      } else if (
+        err?.status === 409 ||
+        err?.status === 422 ||
+        rawMessage.includes("already exists") ||
+        rawMessage.includes("email")
+      ) {
+        friendlyMessage = t(
+          "An account with this email address already exists. Please sign in instead.",
+          "এই ইমেইল ঠিকানা দিয়ে ইতিমধ্যেই একটি অ্যাকাউন্ট রয়েছে। অনুগ্রহ করে লগইন করুন।"
+        );
+        setFieldErrors((prev) => ({ ...prev, email: friendlyMessage }));
+      } else if (err?.code === "NETWORK_ERROR") {
+        friendlyMessage = t(
+          "Unable to reach the server. Please check your connection and try again.",
+          "সার্ভারের সাথে সংযোগ করা যাচ্ছে না। ইন্টারনেট সংযোগ যাচাই করে আবার চেষ্টা করুন।"
+        );
+      }
+
       setServerError(
-        err?.message || "Could not create account. Please try again."
+        friendlyMessage ||
+          t(
+            "Could not create account. Please try again.",
+            "অ্যাকাউন্ট তৈরি করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।"
+          )
       );
     } finally {
       setSubmitting(false);
@@ -103,10 +159,13 @@ export default function RegisterForm() {
         <div className="bg-brand-navy px-6 py-7 text-white">
           <BrandLogo href="/" variant="dark" />
           <h1 className="mt-5 text-xl font-bold tracking-tight">
-            Create Your Account
+            {t("Create Your Account", "নতুন অ্যাকাউন্ট তৈরি করুন")}
           </h1>
           <p className="mt-1 text-xs leading-relaxed text-white/75">
-            Register for {siteConfig.academyName} portal updates and classes.
+            {t(
+              `Register for ${siteConfig.academyName} portal updates and classes.`,
+              `${institutionName}-এর পোর্টাল আপডেট ও ক্লাসের জন্য নিবন্ধন করুন।`
+            )}
           </p>
         </div>
 
@@ -143,7 +202,7 @@ export default function RegisterForm() {
               htmlFor="register-fullname"
               className="block text-xs font-semibold uppercase tracking-wide text-text-muted"
             >
-              Full Name
+              {t("Full Name", "পূর্ণ নাম")}
             </label>
             <div className="relative mt-1.5">
               <User
@@ -156,7 +215,7 @@ export default function RegisterForm() {
                 autoComplete="name"
                 value={form.fullName}
                 onChange={(e) => updateField("fullName", e.target.value)}
-                placeholder="e.g. Tanvir Ahmed"
+                placeholder={t("e.g. Tanvir Ahmed", "যেমন: তানভীর আহমেদ")}
                 className={`w-full rounded-lg border bg-bg-light py-2.5 pl-10 pr-3.5 text-sm text-text-primary placeholder:text-text-muted/60 focus:outline-none ${
                   fieldErrors.fullName
                     ? "border-brand-red"
@@ -177,7 +236,7 @@ export default function RegisterForm() {
               htmlFor="register-email"
               className="block text-xs font-semibold uppercase tracking-wide text-text-muted"
             >
-              Email Address
+              {t("Email Address", "ইমেইল ঠিকানা")}
             </label>
             <div className="relative mt-1.5">
               <Mail
@@ -209,7 +268,7 @@ export default function RegisterForm() {
               htmlFor="register-phone"
               className="block text-xs font-semibold uppercase tracking-wide text-text-muted"
             >
-              Phone Number
+              {t("Phone Number", "মোবাইল নম্বর")}
             </label>
             <div className="relative mt-1.5">
               <Phone
@@ -241,7 +300,7 @@ export default function RegisterForm() {
               htmlFor="register-password"
               className="block text-xs font-semibold uppercase tracking-wide text-text-muted"
             >
-              Password
+              {t("Password", "পাসওয়ার্ড")}
             </label>
             <div className="relative mt-1.5">
               <Lock
@@ -254,7 +313,7 @@ export default function RegisterForm() {
                 autoComplete="new-password"
                 value={form.password}
                 onChange={(e) => updateField("password", e.target.value)}
-                placeholder="At least 6 characters"
+                placeholder={t("At least 6 characters", "কমপক্ষে ৬ অক্ষর")}
                 className={`w-full rounded-lg border bg-bg-light py-2.5 pl-10 pr-10 text-sm text-text-primary placeholder:text-text-muted/60 focus:outline-none ${
                   fieldErrors.password
                     ? "border-brand-red"
@@ -264,7 +323,11 @@ export default function RegisterForm() {
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={
+                  showPassword
+                    ? t("Hide password", "পাসওয়ার্ড লুকান")
+                    : t("Show password", "পাসওয়ার্ড দেখুন")
+                }
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted transition-colors hover:text-brand-navy"
               >
                 {showPassword ? (
@@ -287,7 +350,7 @@ export default function RegisterForm() {
               htmlFor="register-confirm-password"
               className="block text-xs font-semibold uppercase tracking-wide text-text-muted"
             >
-              Confirm Password
+              {t("Confirm Password", "পাসওয়ার্ড নিশ্চিত করুন")}
             </label>
             <div className="relative mt-1.5">
               <Lock
@@ -300,7 +363,10 @@ export default function RegisterForm() {
                 autoComplete="new-password"
                 value={form.confirmPassword}
                 onChange={(e) => updateField("confirmPassword", e.target.value)}
-                placeholder="Re-enter your password"
+                placeholder={t(
+                  "Re-enter your password",
+                  "পাসওয়ার্ডটি আবার লিখুন"
+                )}
                 className={`w-full rounded-lg border bg-bg-light py-2.5 pl-10 pr-10 text-sm text-text-primary placeholder:text-text-muted/60 focus:outline-none ${
                   fieldErrors.confirmPassword
                     ? "border-brand-red"
@@ -312,8 +378,8 @@ export default function RegisterForm() {
                 onClick={() => setShowConfirm((prev) => !prev)}
                 aria-label={
                   showConfirm
-                    ? "Hide confirm password"
-                    : "Show confirm password"
+                    ? t("Hide confirm password", "পাসওয়ার্ড লুকান")
+                    : t("Show confirm password", "পাসওয়ার্ড দেখুন")
                 }
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted transition-colors hover:text-brand-navy"
               >
@@ -339,23 +405,23 @@ export default function RegisterForm() {
             {submitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                <span>Creating Account...</span>
+                <span>{t("Creating Account...", "অ্যাকাউন্ট তৈরি হচ্ছে...")}</span>
               </>
             ) : (
               <>
                 <UserPlus className="h-4 w-4" aria-hidden="true" />
-                <span>Register</span>
+                <span>{t("Register", "নিবন্ধন করুন")}</span>
               </>
             )}
           </button>
 
           <p className="pt-2 text-center text-sm text-text-muted">
-            Already have an account?{" "}
+            {t("Already have an account?", "ইতিমধ্যেই অ্যাকাউন্ট আছে?")}{" "}
             <Link
               href={AUTH_ROUTES.login}
               className="font-semibold text-brand-navy transition-colors hover:text-brand-red"
             >
-              Sign in here
+              {t("Sign in here", "এখানে লগইন করুন")}
             </Link>
           </p>
         </form>

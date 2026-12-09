@@ -8,17 +8,18 @@ import {
   Trash2,
   ArrowUp,
   ArrowDown,
-  CheckCircle2,
-  AlertCircle,
   Loader2,
   Eye,
   EyeOff,
+  PlayCircle,
 } from "lucide-react";
-import { FaYoutube } from "react-icons/fa";
 import siteConfig from "@/config/siteConfig";
 import { adminRequest } from "@/lib/adminApi";
 import { STAT_ICON_OPTIONS, getStatIconComponent } from "@/lib/statIcons";
 import VideoEmbedCard from "@/components/common/VideoEmbedCard";
+import { useToast } from "@/context/ToastContext";
+import ConfirmModal from "@/components/common/ConfirmModal";
+import AdminFetchErrorBanner from "@/components/admin/AdminFetchErrorBanner";
 
 const DEFAULT_HERO = {
   badgeText: "IELTS & Spoken English · Taught in Clear Bengali",
@@ -81,8 +82,12 @@ const DEFAULT_STATS = [
   },
 ];
 
-export default function HeroStatsManager({ initialSettings }) {
+export default function HeroStatsManager({
+  initialSettings,
+  fetchError = null,
+}) {
   const router = useRouter();
+  const toast = useToast();
   const initialHero = {
     ...DEFAULT_HERO,
     ...(initialSettings?.hero || {}),
@@ -129,7 +134,7 @@ export default function HeroStatsManager({ initialSettings }) {
   );
 
   const [saving, setSaving] = useState(false);
-  const [feedback, setFeedback] = useState({ type: "", message: "" });
+  const [statToRemove, setStatToRemove] = useState(null); // { index, label }
 
   function updateHeroField(field, value) {
     setHero((prev) => ({ ...prev, [field]: value }));
@@ -181,12 +186,23 @@ export default function HeroStatsManager({ initialSettings }) {
     ]);
   }
 
+  function requestRemoveStat(index) {
+    const item = stats[index];
+    if (!item) return;
+    if (!item.value?.trim() && !item.label?.trim()) {
+      removeStatItem(index);
+      return;
+    }
+    setStatToRemove({ index, label: item.label || item.value || `Stat #${index + 1}` });
+  }
+
   function removeStatItem(index) {
     setStats((prev) =>
       prev
         .filter((_, i) => i !== index)
         .map((item, idx) => ({ ...item, order: idx + 1 }))
     );
+    setStatToRemove(null);
   }
 
   function moveStatItem(index, direction) {
@@ -203,7 +219,6 @@ export default function HeroStatsManager({ initialSettings }) {
   async function handleSubmit(event) {
     event.preventDefault();
     setSaving(true);
-    setFeedback({ type: "", message: "" });
 
     try {
       const response = await adminRequest("/admin/site-settings", {
@@ -251,20 +266,16 @@ export default function HeroStatsManager({ initialSettings }) {
         }));
       }
 
-      if (Array.isArray(updated?.stats) && updated.stats.length > 0) {
+      if (Array.isArray(updated?.stats)) {
         setStats(updated.stats);
       }
 
-      setFeedback({
-        type: "success",
-        message: "Hero video and Stats settings saved and published to the homepage.",
-      });
+      toast.success(
+        "Hero video and Stats settings saved and published to the homepage."
+      );
       router.refresh();
     } catch (err) {
-      setFeedback({
-        type: "error",
-        message: err?.message || "Failed to save Hero & Stats settings.",
-      });
+      toast.error(err?.message || "Failed to save Hero & Stats settings.");
     } finally {
       setSaving(false);
     }
@@ -272,6 +283,8 @@ export default function HeroStatsManager({ initialSettings }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      <AdminFetchErrorBanner message={fetchError} />
+
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-text-primary">
@@ -301,24 +314,6 @@ export default function HeroStatsManager({ initialSettings }) {
           )}
         </button>
       </div>
-
-      {feedback.message && (
-        <div
-          role="status"
-          className={`flex items-start gap-2.5 rounded-xl border p-4 text-sm ${
-            feedback.type === "success"
-              ? "border-brand-navy/25 bg-bg-light text-brand-navy"
-              : "border-brand-red/30 bg-brand-red/5 text-brand-red"
-          }`}
-        >
-          {feedback.type === "success" ? (
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          ) : (
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          )}
-          <span>{feedback.message}</span>
-        </div>
-      )}
 
       {/* Hero Copy & YouTube Video */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -497,7 +492,7 @@ export default function HeroStatsManager({ initialSettings }) {
         <div className="space-y-4 rounded-xl border border-border-mist bg-bg-light p-6 shadow-xs lg:col-span-5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <FaYoutube className="h-5 w-5 text-brand-red" aria-hidden="true" />
+              <PlayCircle className="h-5 w-5 text-brand-red" aria-hidden="true" />
               <h2 className="text-base font-bold text-text-primary">
                 Hero Introduction Video
               </h2>
@@ -663,7 +658,7 @@ export default function HeroStatsManager({ initialSettings }) {
                       </button>
                       <button
                         type="button"
-                        onClick={() => removeStatItem(idx)}
+                        onClick={() => requestRemoveStat(idx)}
                         aria-label="Delete stat"
                         className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border-mist bg-bg-light text-text-muted hover:border-brand-red hover:text-brand-red"
                       >
@@ -748,6 +743,17 @@ export default function HeroStatsManager({ initialSettings }) {
           </p>
         )}
       </div>
+
+      <ConfirmModal
+        open={Boolean(statToRemove)}
+        title="Remove Stat Card?"
+        description={`Remove "${statToRemove?.label || ""}" from the stats list? Click "Save Changes" afterwards to publish the updated strip.`}
+        confirmLabel="Remove"
+        onConfirm={() => {
+          if (statToRemove) removeStatItem(statToRemove.index);
+        }}
+        onCancel={() => setStatToRemove(null)}
+      />
     </form>
   );
 }

@@ -1,6 +1,7 @@
 export const AUTH_ROUTES = Object.freeze({
   login: "/login",
   register: "/register",
+  forgotPassword: "/forgot-password",
   dashboard: "/dashboard",
   adminDashboard: "/dashboard/admin",
 });

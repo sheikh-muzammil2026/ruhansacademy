@@ -7,14 +7,17 @@ import {
   Link2,
   Pencil,
   Trash2,
-  CheckCircle2,
-  AlertCircle,
   Loader2,
   Film,
   Image as ImageIcon,
+  Images,
+  Search,
   X,
 } from "lucide-react";
 import { adminRequest } from "@/lib/adminApi";
+import { useToast } from "@/context/ToastContext";
+import ConfirmModal from "@/components/common/ConfirmModal";
+import AdminFetchErrorBanner from "@/components/admin/AdminFetchErrorBanner";
 
 const TAG_SUGGESTIONS = ["Scorecard", "Live Class", "Milestone", "Highlight"];
 
@@ -27,23 +30,41 @@ const EMPTY_FORM = {
   isPublished: true,
 };
 
-export default function GalleryManager({ initialGallery = [] }) {
+export default function GalleryManager({
+  initialGallery = [],
+  fetchError = null,
+}) {
   const router = useRouter();
+  const toast = useToast();
+  const formRef = useRef(null);
   const fileInputRef = useRef(null);
 
   const [items, setItems] = useState(initialGallery);
   const [mediaFilter, setMediaFilter] = useState("all"); // "all" | "image" | "video"
+  const [searchQuery, setSearchQuery] = useState("");
   const [sourceMode, setSourceMode] = useState("upload"); // "upload" | "external"
   const [editingId, setEditingId] = useState(null);
+  const [existingMedia, setExistingMedia] = useState(null); // { thumb, mediaType, title }
   const [form, setForm] = useState(EMPTY_FORM);
   const [selectedFile, setSelectedFile] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [feedback, setFeedback] = useState({ type: "", message: "" });
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const filteredItems = useMemo(() => {
-    if (mediaFilter === "all") return items;
-    return items.filter((item) => item.mediaType === mediaFilter);
-  }, [items, mediaFilter]);
+    const query = searchQuery.trim().toLowerCase();
+    return items.filter((item) => {
+      const matchesType =
+        mediaFilter === "all" || item.mediaType === mediaFilter;
+      if (!matchesType) return false;
+      if (!query) return true;
+      return (
+        String(item.title || "").toLowerCase().includes(query) ||
+        String(item.tag || "").toLowerCase().includes(query) ||
+        String(item.caption || "").toLowerCase().includes(query)
+      );
+    });
+  }, [items, mediaFilter, searchQuery]);
 
   const imageCount = useMemo(
     () => items.filter((item) => item.mediaType === "image").length,
@@ -66,6 +87,7 @@ export default function GalleryManager({ initialGallery = [] }) {
 
   function resetForm() {
     setEditingId(null);
+    setExistingMedia(null);
     setForm(EMPTY_FORM);
     setSelectedFile(null);
     setSourceMode("upload");
@@ -77,7 +99,6 @@ export default function GalleryManager({ initialGallery = [] }) {
   async function handleSubmit(event) {
     event.preventDefault();
     setSaving(true);
-    setFeedback({ type: "", message: "" });
 
     try {
       const formData = new FormData();
@@ -108,7 +129,7 @@ export default function GalleryManager({ initialGallery = [] }) {
         setItems((prev) =>
           prev.map((item) => (item._id === editingId ? res.data : item))
         );
-        setFeedback({ type: "success", message: "Gallery item updated." });
+        toast.success("Gallery item updated.");
       } else {
         const res = await adminRequest("/admin/gallery", {
           method: "POST",
@@ -116,42 +137,41 @@ export default function GalleryManager({ initialGallery = [] }) {
           isFormData: true,
         });
         setItems((prev) => [res.data, ...prev]);
-        setFeedback({
-          type: "success",
-          message: "Gallery media uploaded and published.",
-        });
+        toast.success("Gallery media uploaded and published.");
       }
 
       resetForm();
       router.refresh();
     } catch (err) {
-      setFeedback({
-        type: "error",
-        message: err?.message || "Could not save gallery item.",
-      });
+      toast.error(err?.message || "Could not save gallery item.");
     } finally {
       setSaving(false);
     }
   }
 
-  async function handleDelete(id) {
-    setFeedback({ type: "", message: "" });
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await adminRequest(`/admin/gallery/${id}`, { method: "DELETE" });
-      setItems((prev) => prev.filter((item) => item._id !== id));
-      if (editingId === id) resetForm();
-      setFeedback({ type: "success", message: "Gallery item deleted." });
+      await adminRequest(`/admin/gallery/${deleteTarget._id}`, {
+        method: "DELETE",
+      });
+      setItems((prev) => prev.filter((item) => item._id !== deleteTarget._id));
+      if (editingId === deleteTarget._id) resetForm();
+      toast.success("Gallery item deleted.");
+      setDeleteTarget(null);
       router.refresh();
     } catch (err) {
-      setFeedback({
-        type: "error",
-        message: err?.message || "Could not delete gallery item.",
-      });
+      toast.error(err?.message || "Could not delete gallery item.");
+    } finally {
+      setDeleting(false);
     }
   }
 
   return (
     <div className="space-y-6">
+      <AdminFetchErrorBanner message={fetchError} />
+
       <div>
         <h1 className="text-2xl font-extrabold tracking-tight text-text-primary">
           Gallery Media Manager
@@ -162,26 +182,9 @@ export default function GalleryManager({ initialGallery = [] }) {
         </p>
       </div>
 
-      {feedback.message && (
-        <div
-          role="status"
-          className={`flex items-start gap-2.5 rounded-xl border p-4 text-sm ${
-            feedback.type === "success"
-              ? "border-brand-navy/25 bg-bg-light text-brand-navy"
-              : "border-brand-red/30 bg-brand-red/5 text-brand-red"
-          }`}
-        >
-          {feedback.type === "success" ? (
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          ) : (
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          )}
-          <span>{feedback.message}</span>
-        </div>
-      )}
-
       {/* Upload / Attach Media Form */}
       <form
+        ref={formRef}
         onSubmit={handleSubmit}
         className="space-y-5 rounded-xl border border-border-mist bg-bg-light p-6 shadow-xs"
       >
@@ -298,7 +301,7 @@ export default function GalleryManager({ initialGallery = [] }) {
               Supported: JPG, PNG, WebP, GIF, MP4, WebM, MOV (max 50 MB).
             </p>
 
-            {previewUrl && selectedFile && (
+            {previewUrl && selectedFile ? (
               <div className="mt-3 max-w-sm overflow-hidden rounded-lg border border-border-mist bg-brand-navy">
                 {selectedFile.type.startsWith("video/") ? (
                   <video
@@ -315,6 +318,21 @@ export default function GalleryManager({ initialGallery = [] }) {
                   />
                 )}
               </div>
+            ) : (
+              editingId &&
+              existingMedia?.thumb && (
+                <div className="mt-3 max-w-xs overflow-hidden rounded-lg border border-border-mist bg-bg-soft p-2">
+                  <p className="mb-1.5 text-[11px] font-semibold uppercase text-text-muted">
+                    Current Saved Media
+                  </p>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={existingMedia.thumb}
+                    alt={existingMedia.title || "Current media"}
+                    className="aspect-video w-full rounded object-cover"
+                  />
+                </div>
+              )
             )}
           </div>
         ) : (
@@ -393,7 +411,7 @@ export default function GalleryManager({ initialGallery = [] }) {
             {saving ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                <span>Uploading...</span>
+                <span>{editingId ? "Updating..." : "Uploading..."}</span>
               </>
             ) : (
               <>
@@ -409,33 +427,50 @@ export default function GalleryManager({ initialGallery = [] }) {
 
       {/* Existing Gallery Items Grid */}
       <div className="rounded-xl border border-border-mist bg-bg-light p-6 shadow-xs">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
           <h2 className="text-base font-bold text-text-primary">
             Gallery Items ({filteredItems.length})
           </h2>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {[
-              { key: "all", label: `All (${items.length})` },
-              { key: "image", label: `Images (${imageCount})` },
-              { key: "video", label: `Videos (${videoCount})` },
-            ].map((tab) => {
-              const active = mediaFilter === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => setMediaFilter(tab.key)}
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    active
-                      ? "border-brand-navy bg-brand-navy text-white"
-                      : "border-border-mist bg-bg-soft text-text-primary hover:border-brand-navy"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search gallery..."
+                aria-label="Search gallery items"
+                className="w-full rounded-lg border border-border-mist bg-bg-soft py-1.5 pl-8 pr-3 text-xs text-text-primary placeholder:text-text-muted focus:border-brand-navy focus:outline-none sm:w-48"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {[
+                { key: "all", label: `All (${items.length})` },
+                { key: "image", label: `Images (${imageCount})` },
+                { key: "video", label: `Videos (${videoCount})` },
+              ].map((tab) => {
+                const active = mediaFilter === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setMediaFilter(tab.key)}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      active
+                        ? "border-brand-navy bg-brand-navy text-white"
+                        : "border-border-mist bg-bg-soft text-text-primary hover:border-brand-navy"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
@@ -505,6 +540,11 @@ export default function GalleryManager({ initialGallery = [] }) {
                           type="button"
                           onClick={() => {
                             setEditingId(item._id);
+                            setExistingMedia({
+                              thumb,
+                              mediaType: item.mediaType,
+                              title: item.title,
+                            });
                             setSourceMode(
                               item.sourceType === "external"
                                 ? "external"
@@ -522,6 +562,10 @@ export default function GalleryManager({ initialGallery = [] }) {
                               isPublished: item.isPublished !== false,
                             });
                             setSelectedFile(null);
+                            formRef.current?.scrollIntoView({
+                              behavior: "smooth",
+                              block: "start",
+                            });
                           }}
                           aria-label={`Edit ${item.title}`}
                           className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-mist bg-bg-light text-text-muted hover:border-brand-navy hover:text-brand-navy"
@@ -530,7 +574,7 @@ export default function GalleryManager({ initialGallery = [] }) {
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDelete(item._id)}
+                          onClick={() => setDeleteTarget(item)}
                           aria-label={`Delete ${item.title}`}
                           className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-mist bg-bg-light text-text-muted hover:border-brand-red hover:text-brand-red"
                         >
@@ -544,12 +588,33 @@ export default function GalleryManager({ initialGallery = [] }) {
             })}
           </div>
         ) : (
-          <p className="mt-5 rounded-lg border border-dashed border-border-mist bg-bg-soft py-10 text-center text-sm text-text-muted">
-            No gallery photos or videos yet. Upload your first scorecard or
-            class clip above.
-          </p>
+          <div className="mt-5 flex flex-col items-center justify-center rounded-xl border border-dashed border-border-mist bg-bg-soft px-6 py-12 text-center">
+            <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-brand-navy/10 text-brand-navy">
+              <Images className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <p className="mt-3 text-sm font-bold text-text-primary">
+              {items.length > 0
+                ? "No matching gallery items found"
+                : "No gallery photos or videos yet"}
+            </p>
+            <p className="mt-1 max-w-md text-xs text-text-muted">
+              {items.length > 0
+                ? "Try clearing your search or switching the media filter."
+                : "Upload your first scorecard, photo, or class clip above."}
+            </p>
+          </div>
         )}
       </div>
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete Gallery Item?"
+        description={`Are you sure you want to permanently delete "${deleteTarget?.title || ""}"? Any uploaded media file will also be removed.`}
+        confirmLabel="Delete Item"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

@@ -10,7 +10,7 @@ export async function revalidateHomepageCache() {
 
 export async function adminRequest(path, options = {}) {
   const baseUrl = getPublicApiBaseUrl();
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const normalizedPath = `/${String(path || "").replace(/^\/+/, "")}`;
   const url = `${baseUrl}${normalizedPath}`;
 
   const {

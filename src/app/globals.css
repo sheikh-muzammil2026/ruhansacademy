@@ -23,7 +23,7 @@
   --color-text-muted: #5A6882;
   --color-border-mist: #E2E8F0;
 
-  --font-sans: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-plus-jakarta), var(--font-bangla), system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 }
 

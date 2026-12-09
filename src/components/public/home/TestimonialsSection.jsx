@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { Award, Quote, Star } from "lucide-react";
 import siteConfig from "@/config/siteConfig";
+import { useLanguage } from "@/context/LanguageContext";
 
 const DEFAULT_TESTIMONIALS = [
   {
@@ -13,6 +14,8 @@ const DEFAULT_TESTIMONIALS = [
     avatarUrl: "",
     comment:
       "Before joining Ruhan bhai's batch, Writing Task 2 felt impossible. Breaking down body paragraphs in clear Bengali helped me jump from 4.5 to 6.5 in two months.",
+    commentBn:
+      "রুহান ভাইয়ের ব্যাচে যোগ দেওয়ার আগে রাইটিং টাস্ক ২ অসম্ভব মনে হতো। সহজ বাংলায় প্যারাগ্রাফের কাঠামো বোঝার ফলে দুই মাসেই ৪.৫ থেকে ৬.৫ ব্যান্ড পেয়েছি।",
   },
   {
     _id: "sample-2",
@@ -22,6 +25,8 @@ const DEFAULT_TESTIMONIALS = [
     avatarUrl: "",
     comment:
       "The mock speaking drills removed my hesitation completely. Every correction was direct, practical, and easy to apply on exam day.",
+    commentBn:
+      "মক স্পিকিং অনুশীলনগুলো আমার জড়তা পুরোপুরি দূর করেছে। প্রতিটি সংশোধন ছিল সরাসরি, বাস্তবসম্মত এবং পরীক্ষার দিন প্রয়োগ করা সহজ।",
   },
   {
     _id: "sample-3",
@@ -31,6 +36,8 @@ const DEFAULT_TESTIMONIALS = [
     avatarUrl: "",
     comment:
       "I understood English before but froze whenever I had to speak. Practicing sentence patterns daily in class gave me real confidence for job interviews.",
+    commentBn:
+      "আগে ইংরেজি বুঝলেও কথা বলতে গেলে আটকে যেতাম। ক্লাসে প্রতিদিন বাক্যের ধরন অনুশীলন করে চাকরির ইন্টারভিউয়ে দারুণ আত্মবিশ্বাস পেয়েছি।",
   },
   {
     _id: "sample-4",
@@ -40,16 +47,10 @@ const DEFAULT_TESTIMONIALS = [
     avatarUrl: "",
     comment:
       "No unnecessary jargon or memorized essays. Ruhan sir teaches how examiners actually grade coherence, grammar accuracy, and pronunciation.",
+    commentBn:
+      "কোনো মুখস্থ রচনা বা অপ্রয়োজনীয় জটিলতা নেই। রুহান স্যার শেখান পরীক্ষকরা কীভাবে আসলে কোহেরেন্স, গ্রামার ও উচ্চারণ মূল্যায়ন করেন।",
   },
 ];
-
-const REVIEWS_COPY = {
-  eyebrow: "Student Reviews & Feedback",
-  heading: "Real Band Jumps & Student Reviews",
-  description:
-    "Hover over any review card to pause the strip and read how students improved their IELTS bands and spoken fluency.",
-  studentSubtitle: "Verified Student",
-};
 
 function getInitials(name) {
   const parts = String(name || "ST")
@@ -61,7 +62,7 @@ function getInitials(name) {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-function TestimonialCard({ item }) {
+function TestimonialCard({ item, academyName, studentSubtitle, t }) {
   const ratingValue = Math.min(
     5,
     Math.max(1, Math.round(Number(item.rating) || 5))
@@ -99,7 +100,7 @@ function TestimonialCard({ item }) {
         </div>
 
         <p className="mt-3 text-sm leading-relaxed text-text-primary">
-          &ldquo;{item.comment}&rdquo;
+          &ldquo;{t(item.comment, item.commentBn)}&rdquo;
         </p>
       </div>
 
@@ -122,7 +123,7 @@ function TestimonialCard({ item }) {
             {item.studentName}
           </p>
           <p className="text-xs text-text-muted">
-            {siteConfig.academyName} · {REVIEWS_COPY.studentSubtitle}
+            {academyName} · {studentSubtitle}
           </p>
         </div>
       </div>
@@ -131,6 +132,10 @@ function TestimonialCard({ item }) {
 }
 
 export default function TestimonialsSection({ testimonials = [] }) {
+  const { t } = useLanguage();
+  const academyName = t(siteConfig.academyName, siteConfig.academyNameBn);
+  const studentSubtitle = t("Verified Student", "যাচাইকৃত শিক্ষার্থী");
+
   const items = useMemo(() => {
     return Array.isArray(testimonials) && testimonials.length > 0
       ? testimonials
@@ -161,13 +166,21 @@ export default function TestimonialsSection({ testimonials = [] }) {
         <div className="max-w-2xl">
           <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-red">
             <Award className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{REVIEWS_COPY.eyebrow}</span>
+            <span>
+              {t("Student Reviews & Feedback", "শিক্ষার্থীদের রিভিউ ও মতামত")}
+            </span>
           </span>
           <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-text-primary sm:text-3xl">
-            {REVIEWS_COPY.heading}
+            {t(
+              "Real Band Jumps & Student Reviews",
+              "বাস্তব ব্যান্ড স্কোর উন্নতি ও শিক্ষার্থীদের রিভিউ"
+            )}
           </h2>
           <p className="mt-2.5 text-sm leading-relaxed text-text-muted sm:text-base">
-            {REVIEWS_COPY.description}
+            {t(
+              "Hover over any review card to pause the strip and read how students improved their IELTS bands and spoken fluency.",
+              "যেকোনো রিভিউ কার্ডের ওপর মাউস রাখলে স্লাইড থেমে যাবে—পড়ে দেখুন কীভাবে শিক্ষার্থীরা তাদের আইইএলটিএস ব্যান্ড ও ইংরেজি বলার দক্ষতা বাড়িয়েছেন।"
+            )}
           </p>
         </div>
       </div>
@@ -190,6 +203,9 @@ export default function TestimonialsSection({ testimonials = [] }) {
               <TestimonialCard
                 key={`primary-${item._id || item.studentName}-${idx}`}
                 item={item}
+                academyName={academyName}
+                studentSubtitle={studentSubtitle}
+                t={t}
               />
             ))}
           </div>
@@ -202,6 +218,9 @@ export default function TestimonialsSection({ testimonials = [] }) {
               <TestimonialCard
                 key={`clone-${item._id || item.studentName}-${idx}`}
                 item={item}
+                academyName={academyName}
+                studentSubtitle={studentSubtitle}
+                t={t}
               />
             ))}
           </div>

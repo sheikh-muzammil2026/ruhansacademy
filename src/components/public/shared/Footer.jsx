@@ -1,32 +1,39 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Phone, MapPin, Clock, ArrowUpRight } from "lucide-react";
+import { Phone, Mail, MapPin, Clock, ArrowUpRight } from "lucide-react";
 import { FaWhatsapp, FaFacebookF, FaYoutube } from "react-icons/fa";
 import siteConfig from "@/config/siteConfig";
 import BrandLogo from "@/components/common/BrandLogo";
+import { useLanguage } from "@/context/LanguageContext";
 
 const FOOTER_LINKS = [
-  { label: "Home", href: "#home" },
-  { label: "Courses", href: "#courses" },
-  { label: "Reviews", href: "#reviews" },
-  { label: "Gallery", href: "#gallery" },
+  { labelEn: "Home", labelBn: "হোম", href: "#home" },
+  { labelEn: "Courses", labelBn: "কোর্সসমূহ", href: "#courses" },
+  { labelEn: "Reviews", labelBn: "রিভিউ", href: "#reviews" },
+  { labelEn: "Gallery", labelBn: "গ্যালারি", href: "#gallery" },
 ];
 
-const FOOTER_COPY = {
-  description:
-    "Step-by-step IELTS and Spoken English coaching led by Mehedi Alam Ruhan, explained clearly in Bengali for students across Bangladesh.",
-  brandSubtitle: "IELTS & Spoken English",
-  leadInstructorName: "Mehedi Alam Ruhan",
-  leadInstructorLabel: "Lead Instructor",
-  quickLinksTitle: "Quick Links",
-  supportTitle: "Admission & Support",
-  whatsappCtaLabel: "Message on WhatsApp",
-  trainingByLabel: "Training by",
-};
+const FALLBACK_COPYRIGHT_YEAR = 2026;
+const subscribeNoop = () => () => {};
+const getClientYear = () => new Date().getFullYear();
+const getServerYear = () => FALLBACK_COPYRIGHT_YEAR;
 
 export default function Footer() {
-  const currentYear = siteConfig.copyrightYear;
+  const { t } = useLanguage();
+  const currentYear = useSyncExternalStore(
+    subscribeNoop,
+    getClientYear,
+    getServerYear
+  );
+  const academyName = t(siteConfig.academyName, siteConfig.academyNameBn);
+  const addressDisplay = t(
+    siteConfig.address.display,
+    siteConfig.address.displayBn
+  );
+  const hoursDisplay = t(siteConfig.contact.hours, siteConfig.contact.hoursBn);
+  const leadInstructorName = t("Mehedi Alam Ruhan", "মেহেদী আলম রুহান");
 
   return (
     <footer className="border-t border-white/10 bg-brand-navy text-white no-print">
@@ -36,11 +43,14 @@ export default function Footer() {
           <div className="md:col-span-5">
             <BrandLogo href="/#home" variant="dark" />
             <p className="mt-4 max-w-md text-sm leading-relaxed text-white/75">
-              {FOOTER_COPY.description}
+              {t(
+                "Step-by-step IELTS and Spoken English coaching led by Mehedi Alam Ruhan, explained clearly in Bengali for students across Bangladesh.",
+                "মেহেদী আলম রুহানের নেতৃত্বে ধাপে ধাপে আইইএলটিএস ও স্পোকেন ইংলিশ প্রশিক্ষণ—বাংলাদেশের শিক্ষার্থীদের জন্য সহজ ও স্পষ্ট বাংলায়।"
+              )}
             </p>
             <p className="mt-3 text-xs font-medium text-white/60">
-              {FOOTER_COPY.leadInstructorLabel}:{" "}
-              <span className="text-white">{FOOTER_COPY.leadInstructorName}</span>
+              {t("Lead Instructor", "প্রধান প্রশিক্ষক")}:{" "}
+              <span className="text-white">{leadInstructorName}</span>
             </p>
 
             <div className="mt-5 flex items-center gap-3">
@@ -77,7 +87,7 @@ export default function Footer() {
           {/* Quick Links */}
           <div className="md:col-span-3">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-white">
-              {FOOTER_COPY.quickLinksTitle}
+              {t("Quick Links", "দ্রুত লিংক")}
             </h3>
             <ul className="mt-4 space-y-2.5">
               {FOOTER_LINKS.map((item) => (
@@ -86,7 +96,7 @@ export default function Footer() {
                     href={`/${item.href}`}
                     className="inline-flex items-center gap-1.5 text-sm text-white/75 transition-colors hover:text-white"
                   >
-                    <span>{item.label}</span>
+                    <span>{t(item.labelEn, item.labelBn)}</span>
                   </Link>
                 </li>
               ))}
@@ -96,7 +106,7 @@ export default function Footer() {
           {/* Direct Contact & Enrollment */}
           <div className="md:col-span-4">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-white">
-              {FOOTER_COPY.supportTitle}
+              {t("Admission & Support", "ভর্তি ও সহায়তা")}
             </h3>
             <ul className="mt-4 space-y-3 text-sm text-white/80">
               <li className="flex items-start gap-2.5">
@@ -108,22 +118,37 @@ export default function Footer() {
                   href={siteConfig.contact.phoneHref}
                   className="transition-colors hover:text-white"
                 >
-                  {siteConfig.contact.phoneDisplay} (Phone &amp; WhatsApp)
+                  {siteConfig.contact.phoneDisplay}{" "}
+                  {t("(Phone & WhatsApp)", "(ফোন ও হোয়াটসঅ্যাপ)")}
                 </a>
               </li>
+              {siteConfig.contact.email && (
+                <li className="flex items-start gap-2.5">
+                  <Mail
+                    className="mt-0.5 h-4 w-4 shrink-0 text-brand-red"
+                    aria-hidden="true"
+                  />
+                  <a
+                    href={`mailto:${siteConfig.contact.email}`}
+                    className="transition-colors hover:text-white"
+                  >
+                    {siteConfig.contact.email}
+                  </a>
+                </li>
+              )}
               <li className="flex items-start gap-2.5">
                 <MapPin
                   className="mt-0.5 h-4 w-4 shrink-0 text-brand-red"
                   aria-hidden="true"
                 />
-                <span>{siteConfig.address.display}</span>
+                <span>{addressDisplay}</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Clock
                   className="mt-0.5 h-4 w-4 shrink-0 text-brand-red"
                   aria-hidden="true"
                 />
-                <span>{siteConfig.contact.hours}</span>
+                <span>{hoursDisplay}</span>
               </li>
             </ul>
 
@@ -134,7 +159,7 @@ export default function Footer() {
               className="mt-5 inline-flex items-center gap-2 rounded-lg bg-brand-red px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-red-hover"
             >
               <FaWhatsapp className="h-4 w-4" aria-hidden="true" />
-              <span>{FOOTER_COPY.whatsappCtaLabel}</span>
+              <span>{t("Message on WhatsApp", "হোয়াটসঅ্যাপে মেসেজ করুন")}</span>
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </a>
           </div>
@@ -143,11 +168,14 @@ export default function Footer() {
         {/* Copyright Bar */}
         <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/60 sm:flex-row">
           <p>
-            &copy; {currentYear} {siteConfig.academyName}. All rights reserved.
+            &copy; <span suppressHydrationWarning>{currentYear}</span>{" "}
+            {academyName}.{" "}
+            {t("All rights reserved.", "সর্বস্বত্ব সংরক্ষিত।")}
           </p>
           <p>
-            {FOOTER_COPY.brandSubtitle} {FOOTER_COPY.trainingByLabel}{" "}
-            <span className="text-white/85">{FOOTER_COPY.leadInstructorName}</span>
+            {t("IELTS & Spoken English", "আইইএলটিএস ও স্পোকেন ইংলিশ")}{" "}
+            {t("Training by", "প্রশিক্ষণে")}{" "}
+            <span className="text-white/85">{leadInstructorName}</span>
           </p>
         </div>
       </div>

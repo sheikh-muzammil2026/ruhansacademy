@@ -17,9 +17,9 @@ import {
 } from "lucide-react";
 import siteConfig from "@/config/siteConfig";
 import { AUTH_ROUTES } from "@/lib/authConstants";
+import AdminFetchErrorBanner from "@/components/admin/AdminFetchErrorBanner";
 
 const ADMIN_BASE = AUTH_ROUTES.adminDashboard;
-const DEFAULT_INSTRUCTOR_NAME = "Mehedi Alam Ruhan";
 const DEFAULT_HERO_HEADING =
   "Structured IELTS Band 6.5+ & Spoken English With Mehedi Alam Ruhan";
 const DEFAULT_STATS = [
@@ -34,6 +34,7 @@ export default function AdminOverview({
   courses,
   testimonials = [],
   gallery = [],
+  fetchError = null,
 }) {
   const printRef = useRef(null);
 
@@ -116,6 +117,8 @@ export default function AdminOverview({
 
   return (
     <div className="space-y-6">
+      <AdminFetchErrorBanner message={fetchError} />
+
       {/* Page Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center no-print">
         <div>
@@ -145,7 +148,7 @@ export default function AdminOverview({
             {siteConfig.academyName} — Content &amp; Reviews Summary
           </h2>
           <p className="mt-1 text-xs text-text-muted">
-            Lead Instructor: {DEFAULT_INSTRUCTOR_NAME} ·{" "}
+            {hero.instructorName ? `${hero.instructorName} · ` : ""}
             {siteConfig.contact.phoneDisplay}
           </p>
         </div>

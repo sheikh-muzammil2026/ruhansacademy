@@ -13,52 +13,49 @@ import {
   LogOut,
   Loader2,
   CheckCircle2,
+  MessageCircle,
 } from "lucide-react";
-import { FaWhatsapp } from "react-icons/fa";
 import siteConfig from "@/config/siteConfig";
 import { AUTH_ROUTES } from "@/lib/authConstants";
 import { logoutAccount } from "@/lib/authApi";
-
-const GUEST_PORTAL_COPY = {
-  badgeLabel: "Guest Access Active",
-  roleLabel: "Guest",
-  heading: "Welcome to Your Account Portal",
-  subheading: "Your account is currently registered with Guest access.",
-  noticeTitle: "Student, Teacher & Parent Portals Activating Soon",
-  noticeBody:
-    "Dedicated Student, Teacher, and Parent dashboards are being activated soon. Once your role is enabled by the academy administration, your full portal modules, schedules, and personalized resources will appear here automatically.",
-  secondaryNote:
-    "Need batch enrollment assistance or role activation? Reach out directly to our admissions desk.",
-  primaryCtaLabel: "Browse Free Video Classes",
-  primaryCtaHref: "/#courses",
-  supportCtaLabel: "Contact Admissions on WhatsApp",
-  logoutLabel: "Logout",
-  statusHighlights: [
-    {
-      label: "Account Status",
-      value: "Verified & Active",
-    },
-    {
-      label: "Assigned Role",
-      value: "Guest",
-    },
-    {
-      label: "Role Portals",
-      value: "Activating Soon",
-    },
-  ],
-};
+import { useLanguage } from "@/context/LanguageContext";
 
 export default function GuestDashboardClient({ user }) {
   const router = useRouter();
+  const { t } = useLanguage();
   const [signingOut, setSigningOut] = useState(false);
 
-  const displayName =
-    user?.fullName || user?.name || GUEST_PORTAL_COPY.roleLabel;
+  const defaultRoleLabel = t("Guest", "অতিথি");
+  const displayName = user?.fullName || user?.name || defaultRoleLabel;
+  const normalizedRole = String(user?.role || "guest").trim().toLowerCase();
   const roleLabel =
-    user?.role && user.role !== "guest"
-      ? user.role.charAt(0).toUpperCase() + user.role.slice(1)
-      : GUEST_PORTAL_COPY.roleLabel;
+    normalizedRole === "guest"
+      ? defaultRoleLabel
+      : normalizedRole.charAt(0).toUpperCase() + normalizedRole.slice(1);
+
+  const normalizedStatus = String(user?.status || "active").trim().toLowerCase();
+  const statusLabel =
+    normalizedStatus === "active"
+      ? t("Active", "সক্রিয়")
+      : normalizedStatus.charAt(0).toUpperCase() + normalizedStatus.slice(1);
+
+  const statusHighlights = [
+    {
+      key: "status",
+      label: t("Account Status", "অ্যাকাউন্টের অবস্থা"),
+      value: statusLabel,
+    },
+    {
+      key: "role",
+      label: t("Assigned Role", "নির্ধারিত ভূমিকা"),
+      value: roleLabel,
+    },
+    {
+      key: "portals",
+      label: t("Role Portals", "পোর্টাল মডিউল"),
+      value: t("Activating Soon", "শীঘ্রই চালু হচ্ছে"),
+    },
+  ];
 
   async function handleSignOut() {
     setSigningOut(true);
@@ -85,7 +82,7 @@ export default function GuestDashboardClient({ user }) {
                   className="h-3.5 w-3.5 text-brand-red"
                   aria-hidden="true"
                 />
-                <span>{GUEST_PORTAL_COPY.badgeLabel}</span>
+                <span>{t("Guest Access Active", "অতিথি অ্যাক্সেস সক্রিয়")}</span>
               </span>
 
               <button
@@ -103,16 +100,22 @@ export default function GuestDashboardClient({ user }) {
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
                 <span>
-                  {signingOut ? "Signing out..." : GUEST_PORTAL_COPY.logoutLabel}
+                  {signingOut
+                    ? t("Signing out...", "লগআউট হচ্ছে...")
+                    : t("Logout", "লগআউট")}
                 </span>
               </button>
             </div>
 
             <h1 className="mt-4 text-2xl font-extrabold tracking-tight sm:text-3xl">
-              {GUEST_PORTAL_COPY.heading}, {displayName}
+              {t("Welcome to Your Account Portal", "আপনার অ্যাকাউন্ট পোর্টালে স্বাগতম")},{" "}
+              {displayName}
             </h1>
             <p className="mt-1.5 text-sm text-white/80">
-              {GUEST_PORTAL_COPY.subheading}
+              {t(
+                "Your account is currently registered with Guest access.",
+                "আপনার অ্যাকাউন্টটি বর্তমানে অতিথি অ্যাক্সেসসহ নিবন্ধিত আছে।"
+              )}
             </p>
           </div>
 
@@ -126,10 +129,16 @@ export default function GuestDashboardClient({ user }) {
                 </span>
                 <div>
                   <h2 className="text-base font-bold text-text-primary">
-                    {GUEST_PORTAL_COPY.noticeTitle}
+                    {t(
+                      "Student, Teacher & Parent Portals Activating Soon",
+                      "শিক্ষার্থী, শিক্ষক ও অভিভাবক পোর্টাল শীঘ্রই চালু হচ্ছে"
+                    )}
                   </h2>
                   <p className="mt-1.5 text-sm leading-relaxed text-text-muted">
-                    {GUEST_PORTAL_COPY.noticeBody}
+                    {t(
+                      "Dedicated Student, Teacher, and Parent dashboards are being activated soon. Once your role is enabled by the academy administration, your full portal modules, schedules, and personalized resources will appear here automatically.",
+                      "শিক্ষার্থী, শিক্ষক ও অভিভাবকদের জন্য আলাদা ড্যাশবোর্ড শীঘ্রই চালু হচ্ছে। একাডেমি প্রশাসন আপনার ভূমিকা সক্রিয় করার পর আপনার ক্লাসের সময়সূচী ও রিসোর্স এখানে স্বয়ংক্রিয়ভাবে দেখা যাবে।"
+                    )}
                   </p>
                 </div>
               </div>
@@ -137,9 +146,9 @@ export default function GuestDashboardClient({ user }) {
 
             {/* Status Highlights */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {GUEST_PORTAL_COPY.statusHighlights.map((item) => (
+              {statusHighlights.map((item) => (
                 <div
-                  key={item.label}
+                  key={item.key}
                   className="rounded-xl border border-border-mist bg-bg-light p-4"
                 >
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
@@ -150,9 +159,7 @@ export default function GuestDashboardClient({ user }) {
                       className="h-4 w-4 shrink-0 text-brand-red"
                       aria-hidden="true"
                     />
-                    <span>
-                      {item.label === "Assigned Role" ? roleLabel : item.value}
-                    </span>
+                    <span>{item.value}</span>
                   </p>
                 </div>
               ))}
@@ -167,7 +174,7 @@ export default function GuestDashboardClient({ user }) {
                 />
                 <div className="min-w-0">
                   <dt className="text-[11px] font-semibold uppercase text-text-muted">
-                    Account Name
+                    {t("Account Name", "নাম")}
                   </dt>
                   <dd className="mt-0.5 truncate font-semibold text-text-primary">
                     {displayName}
@@ -182,7 +189,7 @@ export default function GuestDashboardClient({ user }) {
                 />
                 <div className="min-w-0">
                   <dt className="text-[11px] font-semibold uppercase text-text-muted">
-                    Email
+                    {t("Email", "ইমেইল")}
                   </dt>
                   <dd className="mt-0.5 truncate font-semibold text-text-primary">
                     {user?.email || "—"}
@@ -197,10 +204,10 @@ export default function GuestDashboardClient({ user }) {
                 />
                 <div className="min-w-0">
                   <dt className="text-[11px] font-semibold uppercase text-text-muted">
-                    Phone
+                    {t("Phone", "মোবাইল নম্বর")}
                   </dt>
                   <dd className="mt-0.5 truncate font-semibold text-text-primary">
-                    {user?.phone || siteConfig.contact.phoneDisplay}
+                    {user?.phone || t("Not provided", "দেওয়া হয়নি")}
                   </dd>
                 </div>
               </div>
@@ -209,16 +216,21 @@ export default function GuestDashboardClient({ user }) {
             {/* Support Note & Action Buttons */}
             <div className="border-t border-border-mist pt-5">
               <p className="text-xs leading-relaxed text-text-muted">
-                {GUEST_PORTAL_COPY.secondaryNote}
+                {t(
+                  "Need batch enrollment assistance or role activation? Reach out directly to our admissions desk.",
+                  "ব্যাচে ভর্তি বা ভূমিকা সক্রিয়করণে সহায়তা প্রয়োজন? আমাদের ভর্তি ডেস্কে সরাসরি যোগাযোগ করুন।"
+                )}
               </p>
 
               <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <Link
-                  href={GUEST_PORTAL_COPY.primaryCtaHref}
+                  href="/#courses"
                   className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-navy px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-navy-hover"
                 >
                   <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{GUEST_PORTAL_COPY.primaryCtaLabel}</span>
+                  <span>
+                    {t("Browse Free Video Classes", "ফ্রি ভিডিও ক্লাস দেখুন")}
+                  </span>
                 </Link>
 
                 <a
@@ -227,10 +239,16 @@ export default function GuestDashboardClient({ user }) {
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-red px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-red-hover"
                 >
-                  <FaWhatsapp className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <MessageCircle
+                    className="h-4 w-4 shrink-0"
+                    aria-hidden="true"
+                  />
                   <span>
-                    {GUEST_PORTAL_COPY.supportCtaLabel} (
-                    {siteConfig.contact.whatsappDisplay})
+                    {t(
+                      "Contact Admissions on WhatsApp",
+                      "হোয়াটসঅ্যাপে ভর্তি ডেস্কে যোগাযোগ করুন"
+                    )}{" "}
+                    ({siteConfig.contact.whatsappDisplay})
                   </span>
                 </a>
               </div>

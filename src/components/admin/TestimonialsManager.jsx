@@ -9,8 +9,6 @@ import {
   Trash2,
   ArrowUp,
   ArrowDown,
-  CheckCircle2,
-  AlertCircle,
   Loader2,
   Printer,
   Star,
@@ -18,12 +16,15 @@ import {
   EyeOff,
   Upload,
   Link2,
+  Search,
+  MessageSquareQuote,
   X,
 } from "lucide-react";
 import siteConfig from "@/config/siteConfig";
 import { adminRequest } from "@/lib/adminApi";
-
-const DEFAULT_INSTRUCTOR_NAME = "Mehedi Alam Ruhan";
+import { useToast } from "@/context/ToastContext";
+import ConfirmModal from "@/components/common/ConfirmModal";
+import AdminFetchErrorBanner from "@/components/admin/AdminFetchErrorBanner";
 
 const EMPTY_FORM = {
   studentName: "",
@@ -44,12 +45,18 @@ function getInitials(name) {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-export default function TestimonialsManager({ initialTestimonials = [] }) {
+export default function TestimonialsManager({
+  initialTestimonials = [],
+  fetchError = null,
+}) {
   const router = useRouter();
+  const toast = useToast();
+  const formRef = useRef(null);
   const printRef = useRef(null);
   const avatarInputRef = useRef(null);
 
   const [items, setItems] = useState(initialTestimonials);
+  const [searchQuery, setSearchQuery] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [avatarMode, setAvatarMode] = useState("url"); // "url" | "upload"
@@ -58,12 +65,26 @@ export default function TestimonialsManager({ initialTestimonials = [] }) {
   const [saving, setSaving] = useState(false);
   const [reordering, setReordering] = useState(false);
   const [togglingId, setTogglingId] = useState(null);
-  const [feedback, setFeedback] = useState({ type: "", message: "" });
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const handlePrint = useReactToPrint({
     contentRef: printRef,
     documentTitle: `${siteConfig.academyName.replace(/\s+/g, "-")}-Student-Reviews`,
   });
+
+  const filteredItems = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return items;
+    return items.filter(
+      (item) =>
+        String(item.studentName || "").toLowerCase().includes(query) ||
+        String(item.courseOrScoreTag || "").toLowerCase().includes(query) ||
+        String(item.comment || "").toLowerCase().includes(query)
+    );
+  }, [items, searchQuery]);
+
+  const isFiltered = searchQuery.trim().length > 0;
 
   const avatarPreviewUrl = useMemo(() => {
     if (avatarFile) return URL.createObjectURL(avatarFile);
@@ -89,7 +110,6 @@ export default function TestimonialsManager({ initialTestimonials = [] }) {
   async function handleSubmit(event) {
     event.preventDefault();
     setSaving(true);
-    setFeedback({ type: "", message: "" });
 
     try {
       let requestBody;
@@ -126,7 +146,7 @@ export default function TestimonialsManager({ initialTestimonials = [] }) {
         setItems((prev) =>
           prev.map((item) => (item._id === editingId ? res.data : item))
         );
-        setFeedback({ type: "success", message: "Student review updated." });
+        toast.success("Student review updated.");
       } else {
         const res = await adminRequest("/admin/testimonials", {
           method: "POST",
@@ -134,19 +154,13 @@ export default function TestimonialsManager({ initialTestimonials = [] }) {
           isFormData,
         });
         setItems((prev) => [...prev, res.data]);
-        setFeedback({
-          type: "success",
-          message: "Student review added to the homepage Reviews section.",
-        });
+        toast.success("Student review added to the homepage Reviews section.");
       }
 
       resetForm();
       router.refresh();
     } catch (err) {
-      setFeedback({
-        type: "error",
-        message: err?.message || "Could not save review.",
-      });
+      toast.error(err?.message || "Could not save review.");
     } finally {
       setSaving(false);
     }
@@ -154,7 +168,6 @@ export default function TestimonialsManager({ initialTestimonials = [] }) {
 
   async function handleToggleVisibility(item) {
     setTogglingId(item._id);
-    setFeedback({ type: "", message: "" });
     try {
       const res = await adminRequest(`/admin/testimonials/${item._id}`, {
         method: "PUT",
@@ -163,18 +176,14 @@ export default function TestimonialsManager({ initialTestimonials = [] }) {
       setItems((prev) =>
         prev.map((entry) => (entry._id === item._id ? res.data : entry))
       );
-      setFeedback({
-        type: "success",
-        message: res.data.isPublished
+      toast.success(
+        res.data.isPublished
           ? "Review is now visible on the homepage."
-          : "Review hidden from the homepage.",
-      });
+          : "Review hidden from the homepage."
+      );
       router.refresh();
     } catch (err) {
-      setFeedback({
-        type: "error",
-        message: err?.message || "Could not toggle visibility.",
-      });
+      toast.error(err?.message || "Could not toggle visibility.");
     } finally {
       setTogglingId(null);
     }
@@ -184,13 +193,13 @@ export default function TestimonialsManager({ initialTestimonials = [] }) {
     const targetIndex = index + direction;
     if (targetIndex < 0 || targetIndex >= items.length) return;
 
+    const previousItems = items;
     const nextItems = [...items];
     const [moved] = nextItems.splice(index, 1);
     nextItems.splice(targetIndex, 0, moved);
 
     setItems(nextItems);
     setReordering(true);
-    setFeedback({ type: "", message: "" });
 
     try {
       const res = await adminRequest("/admin/testimonials/reorder", {
@@ -200,36 +209,40 @@ export default function TestimonialsManager({ initialTestimonials = [] }) {
       if (Array.isArray(res?.data)) {
         setItems(res.data);
       }
-      setFeedback({ type: "success", message: "Review order updated." });
+      toast.success("Review order updated.");
       router.refresh();
     } catch (err) {
-      setFeedback({
-        type: "error",
-        message: err?.message || "Could not reorder reviews.",
-      });
+      // Roll back optimistic reorder if backend fails
+      setItems(previousItems);
+      toast.error(err?.message || "Could not reorder reviews.");
     } finally {
       setReordering(false);
     }
   }
 
-  async function handleDelete(id) {
-    setFeedback({ type: "", message: "" });
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await adminRequest(`/admin/testimonials/${id}`, { method: "DELETE" });
-      setItems((prev) => prev.filter((item) => item._id !== id));
-      if (editingId === id) resetForm();
-      setFeedback({ type: "success", message: "Student review deleted." });
+      await adminRequest(`/admin/testimonials/${deleteTarget._id}`, {
+        method: "DELETE",
+      });
+      setItems((prev) => prev.filter((item) => item._id !== deleteTarget._id));
+      if (editingId === deleteTarget._id) resetForm();
+      toast.success("Student review deleted.");
+      setDeleteTarget(null);
       router.refresh();
     } catch (err) {
-      setFeedback({
-        type: "error",
-        message: err?.message || "Could not delete review.",
-      });
+      toast.error(err?.message || "Could not delete review.");
+    } finally {
+      setDeleting(false);
     }
   }
 
   return (
     <div className="space-y-6">
+      <AdminFetchErrorBanner message={fetchError} />
+
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center no-print">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-text-primary">
@@ -252,26 +265,9 @@ export default function TestimonialsManager({ initialTestimonials = [] }) {
         </button>
       </div>
 
-      {feedback.message && (
-        <div
-          role="status"
-          className={`flex items-start gap-2.5 rounded-xl border p-4 text-sm no-print ${
-            feedback.type === "success"
-              ? "border-brand-navy/25 bg-bg-light text-brand-navy"
-              : "border-brand-red/30 bg-brand-red/5 text-brand-red"
-          }`}
-        >
-          {feedback.type === "success" ? (
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          ) : (
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          )}
-          <span>{feedback.message}</span>
-        </div>
-      )}
-
       {/* Add / Edit Review Form */}
       <form
+        ref={formRef}
         onSubmit={handleSubmit}
         className="space-y-4 rounded-xl border border-border-mist bg-bg-light p-6 shadow-xs no-print"
       >
@@ -513,18 +509,34 @@ export default function TestimonialsManager({ initialTestimonials = [] }) {
             {siteConfig.academyName} — Verified Student Reviews
           </h2>
           <p className="text-xs text-text-muted">
-            Lead Instructor: {DEFAULT_INSTRUCTOR_NAME} ·{" "}
-            {siteConfig.contact.phoneDisplay}
+            {siteConfig.address.display} · {siteConfig.contact.phoneDisplay}
           </p>
         </div>
 
-        <h2 className="text-base font-bold text-text-primary no-print">
-          Saved Student Reviews ({items.length})
-        </h2>
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center no-print">
+          <h2 className="text-base font-bold text-text-primary">
+            Saved Student Reviews ({filteredItems.length})
+          </h2>
 
-        {items.length > 0 ? (
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search reviews..."
+              aria-label="Search student reviews"
+              className="w-full rounded-lg border border-border-mist bg-bg-soft py-2 pl-8 pr-3 text-xs text-text-primary placeholder:text-text-muted focus:border-brand-navy focus:outline-none sm:w-56"
+            />
+          </div>
+        </div>
+
+        {filteredItems.length > 0 ? (
           <ul className="mt-4 space-y-3">
-            {items.map((item, idx) => (
+            {filteredItems.map((item, idx) => (
               <li
                 key={item._id}
                 className="flex flex-col justify-between gap-4 rounded-xl border border-border-mist bg-bg-soft p-4 sm:flex-row sm:items-start"
@@ -588,7 +600,9 @@ export default function TestimonialsManager({ initialTestimonials = [] }) {
                     title={item.isPublished ? "Hide review" : "Publish review"}
                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-mist bg-bg-light text-text-muted hover:border-brand-navy hover:text-brand-navy disabled:opacity-40"
                   >
-                    {item.isPublished ? (
+                    {togglingId === item._id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : item.isPublished ? (
                       <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                     ) : (
                       <EyeOff className="h-3.5 w-3.5 text-brand-red" aria-hidden="true" />
@@ -596,18 +610,20 @@ export default function TestimonialsManager({ initialTestimonials = [] }) {
                   </button>
                   <button
                     type="button"
-                    disabled={reordering || idx === 0}
+                    disabled={reordering || isFiltered || idx === 0}
                     onClick={() => handleMove(idx, -1)}
                     aria-label="Move up"
+                    title={isFiltered ? "Clear search to reorder" : "Move up"}
                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-mist bg-bg-light text-text-muted hover:border-brand-navy hover:text-brand-navy disabled:opacity-40"
                   >
                     <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
-                    disabled={reordering || idx === items.length - 1}
+                    disabled={reordering || isFiltered || idx === items.length - 1}
                     onClick={() => handleMove(idx, 1)}
                     aria-label="Move down"
+                    title={isFiltered ? "Clear search to reorder" : "Move down"}
                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-mist bg-bg-light text-text-muted hover:border-brand-navy hover:text-brand-navy disabled:opacity-40"
                   >
                     <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
@@ -627,6 +643,10 @@ export default function TestimonialsManager({ initialTestimonials = [] }) {
                         avatarUrl: item.avatarUrl || "",
                         isPublished: item.isPublished !== false,
                       });
+                      formRef.current?.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start",
+                      });
                     }}
                     aria-label={`Edit ${item.studentName}`}
                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-mist bg-bg-light text-text-muted hover:border-brand-navy hover:text-brand-navy"
@@ -635,7 +655,7 @@ export default function TestimonialsManager({ initialTestimonials = [] }) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleDelete(item._id)}
+                    onClick={() => setDeleteTarget(item)}
                     aria-label={`Delete ${item.studentName}`}
                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-mist bg-bg-light text-text-muted hover:border-brand-red hover:text-brand-red"
                   >
@@ -646,12 +666,33 @@ export default function TestimonialsManager({ initialTestimonials = [] }) {
             ))}
           </ul>
         ) : (
-          <p className="mt-4 rounded-lg border border-dashed border-border-mist bg-bg-soft py-10 text-center text-sm text-text-muted">
-            No student reviews added yet. Use the form above to add your first
-            student review.
-          </p>
+          <div className="mt-4 flex flex-col items-center justify-center rounded-xl border border-dashed border-border-mist bg-bg-soft px-6 py-12 text-center">
+            <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-brand-navy/10 text-brand-navy">
+              <MessageSquareQuote className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <p className="mt-3 text-sm font-bold text-text-primary">
+              {items.length > 0
+                ? "No matching reviews found"
+                : "No student reviews added yet"}
+            </p>
+            <p className="mt-1 max-w-md text-xs text-text-muted">
+              {items.length > 0
+                ? "Try clearing your search filter."
+                : "Use the form above to add your first student review."}
+            </p>
+          </div>
         )}
       </div>
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete Student Review?"
+        description={`Are you sure you want to permanently delete the review from "${deleteTarget?.studentName || ""}"?`}
+        confirmLabel="Delete Review"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }
