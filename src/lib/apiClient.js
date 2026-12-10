@@ -1,5 +1,7 @@
 const DEFAULT_API_ORIGIN = "http://localhost:5000";
 
+let warnedMissingServerOrigin = false;
+
 function normalizeOrigin(url) {
   return String(url || DEFAULT_API_ORIGIN)
     .trim()
@@ -13,14 +15,24 @@ function normalizePath(path) {
 }
 
 export function getServerApiOrigin() {
-  return normalizeOrigin(
-    process.env.API_BASE_URL ||
-      process.env.NEXT_PUBLIC_API_URL ||
-      DEFAULT_API_ORIGIN
-  );
+  const configured = process.env.API_BASE_URL || process.env.NEXT_PUBLIC_API_URL;
+  if (
+    !configured &&
+    process.env.NODE_ENV === "production" &&
+    !warnedMissingServerOrigin
+  ) {
+    warnedMissingServerOrigin = true;
+    console.error(
+      "[apiClient] Missing API_BASE_URL / NEXT_PUBLIC_API_URL in production; falling back to localhost."
+    );
+  }
+  return normalizeOrigin(configured || DEFAULT_API_ORIGIN);
 }
 
 export function getPublicApiOrigin() {
+  if (typeof window !== "undefined") {
+    return "";
+  }
   return normalizeOrigin(process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_ORIGIN);
 }
 
@@ -29,6 +41,10 @@ export function getServerApiBaseUrl() {
 }
 
 export function getPublicApiBaseUrl() {
+  // In the browser, route through Next.js same-origin rewrites so auth cookies stay first-party.
+  if (typeof window !== "undefined") {
+    return "/api/v1";
+  }
   return `${getPublicApiOrigin()}/api/v1`;
 }
 
@@ -37,6 +53,10 @@ export function getServerAuthBaseUrl() {
 }
 
 export function getPublicAuthBaseUrl() {
+  // In the browser, route through Next.js same-origin rewrites so Better Auth cookies are bound to the frontend origin.
+  if (typeof window !== "undefined") {
+    return "/api/auth";
+  }
   return `${getPublicApiOrigin()}/api/auth`;
 }
 

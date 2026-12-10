@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   User,
   Mail,
@@ -24,7 +23,6 @@ import { useLanguage } from "@/context/LanguageContext";
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function RegisterForm() {
-  const router = useRouter();
   const { t } = useLanguage();
   const [form, setForm] = useState({
     fullName: "",
@@ -110,8 +108,7 @@ export default function RegisterForm() {
           "অ্যাকাউন্ট তৈরি হয়েছে। আপনার ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে..."
         )
       );
-      router.push(AUTH_ROUTES.dashboard);
-      router.refresh();
+      window.location.assign(AUTH_ROUTES.dashboard);
     } catch (err) {
       const rawMessage = String(err?.message || "").toLowerCase();
       let friendlyMessage = err?.message;

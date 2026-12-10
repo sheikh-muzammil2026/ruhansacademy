@@ -2,7 +2,10 @@ import { getPublicApiBaseUrl } from "@/lib/apiClient";
 
 export async function revalidateHomepageCache() {
   try {
-    await fetch("/api/revalidate", { method: "POST" });
+    await fetch("/api/revalidate", {
+      method: "POST",
+      credentials: "include",
+    });
   } catch {
     // Non-blocking cache refresh
   }

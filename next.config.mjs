@@ -1,9 +1,18 @@
 /** @type {import('next').NextConfig} */
-function buildUploadRemotePattern() {
-  const rawOrigin =
-    process.env.NEXT_PUBLIC_API_URL ||
+function getBackendOrigin() {
+  return String(
     process.env.API_BASE_URL ||
-    "http://localhost:5000";
+      process.env.NEXT_PUBLIC_API_URL ||
+      "http://localhost:5000"
+  )
+    .trim()
+    .replace(/\/api\/v1\/?$/i, "")
+    .replace(/\/api\/?$/i, "")
+    .replace(/\/+$/, "");
+}
+
+function buildUploadRemotePattern() {
+  const rawOrigin = getBackendOrigin();
   try {
     const parsed = new URL(rawOrigin);
     return {
@@ -28,6 +37,19 @@ const nextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  async rewrites() {
+    const backendOrigin = getBackendOrigin();
+    return [
+      {
+        source: "/api/auth/:path*",
+        destination: `${backendOrigin}/api/auth/:path*`,
+      },
+      {
+        source: "/api/v1/:path*",
+        destination: `${backendOrigin}/api/v1/:path*`,
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {

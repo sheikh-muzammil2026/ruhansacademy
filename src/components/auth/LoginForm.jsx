@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   Mail,
   Lock,
@@ -21,7 +20,6 @@ import { useLanguage } from "@/context/LanguageContext";
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginForm({ redirectTo = AUTH_ROUTES.dashboard }) {
-  const router = useRouter();
   const { t } = useLanguage();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -95,8 +93,9 @@ export default function LoginForm({ redirectTo = AUTH_ROUTES.dashboard }) {
         safeTarget = AUTH_ROUTES.adminDashboard;
       }
 
-      router.push(safeTarget);
-      router.refresh();
+      // Full document navigation guarantees the newly set HttpOnly session cookie
+      // is sent cleanly to proxy.js and Server Components without hitting router prefetch cache.
+      window.location.assign(safeTarget);
     } catch (err) {
       const rawMessage = String(err?.message || "").toLowerCase();
       let friendlyMessage = err?.message;

@@ -6,9 +6,14 @@ const BETTER_AUTH_COOKIE_NAMES = [
 ];
 
 function hasBetterAuthSessionCookie(request) {
-  return BETTER_AUTH_COOKIE_NAMES.some((name) =>
-    Boolean(request.cookies.get(name)?.value)
-  );
+  return request.cookies
+    .getAll()
+    .some(
+      (cookie) =>
+        Boolean(cookie.value) &&
+        (BETTER_AUTH_COOKIE_NAMES.includes(cookie.name) ||
+          cookie.name.includes("better-auth.session_token"))
+    );
 }
 
 export function proxy(request) {
